@@ -1,11 +1,11 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import type { RequestActor } from '@core/context/request-context.js';
 import { ApiEnvelope } from '@core/http/api-docs.js';
 import { extractBearerToken } from '@core/security/authentication.guard.js';
 import { CurrentActor, Public } from '@core/security/decorators.js';
+import { ThrottlePolicy } from '@core/security/throttle-policy.js';
 import type { UserDto } from '@shared/contracts/users/user.dto.js';
 import {
   GetUserByIdQuery,
@@ -57,8 +57,6 @@ import {
 } from './auth.schemas.js';
 
 /** Rate limits per client IP on top of the account lockout. */
-const STRICT = { default: { limit: 10, ttl: 60_000 } };
-const EMAIL_SENDING = { default: { limit: 5, ttl: 60_000 } };
 
 /**
  * Backend contract of next-boilerplate (its BFF keeps the tokens in httpOnly
@@ -75,7 +73,7 @@ export class AuthController {
   // ─── Sessions ───────────────────────────────────────────────────────────
 
   @Public()
-  @Throttle(STRICT)
+  @ThrottlePolicy('auth')
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -91,7 +89,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ThrottlePolicy('refresh')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
@@ -122,7 +120,7 @@ export class AuthController {
   // ─── Sign-up ────────────────────────────────────────────────────────────
 
   @Public()
-  @Throttle(STRICT)
+  @ThrottlePolicy('auth')
   @Post('register')
   @ApiOperation({
     summary: 'Self sign-up (REGISTRATION_MODE=open)',
@@ -135,7 +133,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @ThrottlePolicy('auth')
   @Post('invitations/accept')
   @ApiOperation({
     summary: 'Create an account from an invitation link',
@@ -203,7 +201,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(EMAIL_SENDING)
+  @ThrottlePolicy('email')
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -217,7 +215,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @ThrottlePolicy('auth')
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -235,7 +233,7 @@ export class AuthController {
   // ─── Email verification ─────────────────────────────────────────────────
 
   @Public()
-  @Throttle(STRICT)
+  @ThrottlePolicy('auth')
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Confirm an email address', description: '422 AUTH_TOKEN_INVALID' })
@@ -246,7 +244,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(EMAIL_SENDING)
+  @ThrottlePolicy('email')
   @Post('verify-email/resend')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

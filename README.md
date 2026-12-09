@@ -153,7 +153,7 @@ Urutan: `postgres` sehat → `migrate` (Prisma + schema outbox, sekali jalan) �
 
 Wajib di production: `JWT_PRIVATE_KEY`, `ENCRYPTION_KEY`, `MAIL_TRANSPORT=smtp` + `SMTP_URL`, `DATABASE_URL`, `APP_URL`; aplikasi menolak start bila ada yang kurang. Di balik reverse proxy set `TRUST_PROXY=true`.
 
-**Rate limit** disimpan di memory: batasnya per instance dan hilang saat restart. Untuk banyak instance, pasang storage Redis untuk `@nestjs/throttler` (mis. `@nest-lab/throttler-storage-redis`) atau batasi di reverse proxy / WAF.
+**Rate limit** endpoint auth publik per IP per menit: `THROTTLE_AUTH_LIMIT` (login, register, reset, kode 2FA, OAuth; default 10), `THROTTLE_EMAIL_LIMIT` (endpoint yang mengirim email; default 5), `THROTTLE_REFRESH_LIMIT` (default 30) — naikkan hanya di lingkungan E2E (mis. 1000), jangan di production. Batas disimpan di memory: per instance dan hilang saat restart. Untuk banyak instance, pasang storage Redis untuk `@nestjs/throttler` (mis. `@nest-lab/throttler-storage-redis`) atau batasi di reverse proxy / WAF.
 
 ## Observability
 

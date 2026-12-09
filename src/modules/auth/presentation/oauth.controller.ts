@@ -11,11 +11,11 @@ import {
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import * as z from 'zod';
 import type { RequestActor } from '@core/context/request-context.js';
 import { ApiEnvelope } from '@core/http/api-docs.js';
 import { CurrentActor, Public } from '@core/security/decorators.js';
+import { ThrottlePolicy } from '@core/security/throttle-policy.js';
 import {
   type LinkedAccountDto,
   ListLinkedAccountsQuery,
@@ -62,7 +62,7 @@ export class OAuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ThrottlePolicy('auth')
   @Post(':provider')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

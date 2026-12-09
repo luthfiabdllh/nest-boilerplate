@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import * as z from 'zod';
 import type { RequestActor } from '@core/context/request-context.js';
 import { ApiEnvelope } from '@core/http/api-docs.js';
 import { CurrentActor, Public, RequirePermissions } from '@core/security/decorators.js';
+import { ThrottlePolicy } from '@core/security/throttle-policy.js';
 import {
   ConfirmMfaEnrolmentCommand,
   DisableMfaCommand,
@@ -37,8 +37,6 @@ import {
   verifyMfaBodySchema,
 } from './auth.schemas.js';
 
-const CODE_ENTRY = { default: { limit: 10, ttl: 60_000 } };
-
 /**
  * Two-factor authentication (TOTP).
  * - During sign-in (public, with the `mfaToken` from login): verify, or the
@@ -56,7 +54,7 @@ export class MfaController {
   // ─── Sign-in steps ──────────────────────────────────────────────────────
 
   @Public()
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -76,7 +74,7 @@ export class MfaController {
   }
 
   @Public()
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @Post('enroll/start')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Forced setup at sign-in (mfa_setup_required): get the secret' })
@@ -88,7 +86,7 @@ export class MfaController {
   }
 
   @Public()
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @Post('enroll/confirm')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -124,7 +122,7 @@ export class MfaController {
   }
 
   @Post('enable')
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Turn on 2FA with the first code; returns recovery codes' })
@@ -139,7 +137,7 @@ export class MfaController {
   }
 
   @Post('disable')
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({
@@ -164,7 +162,7 @@ export class MfaController {
   }
 
   @Post('recovery-codes')
-  @Throttle(CODE_ENTRY)
+  @ThrottlePolicy('auth')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Replace your recovery codes (the old ones stop working)' })

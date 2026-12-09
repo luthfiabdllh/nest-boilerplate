@@ -34,6 +34,10 @@ export const envSchema = z
 
     THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+    // Per minute and IP, for `@ThrottlePolicy()` routes (src/core/security/throttle-policy.ts)
+    THROTTLE_AUTH_LIMIT: z.coerce.number().int().positive().default(10),
+    THROTTLE_EMAIL_LIMIT: z.coerce.number().int().positive().default(5),
+    THROTTLE_REFRESH_LIMIT: z.coerce.number().int().positive().default(30),
 
     // Outbox relay (publishes domain events after commit)
     OUTBOX_RELAY_ENABLED: booleanString.default(true),

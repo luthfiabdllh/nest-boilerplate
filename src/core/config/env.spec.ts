@@ -28,6 +28,9 @@ describe('parseEnv', () => {
       TRUST_PROXY: true,
       CORS_ORIGINS: ['a.com', 'b.com'],
       THROTTLE_LIMIT: 100,
+      THROTTLE_AUTH_LIMIT: 10,
+      THROTTLE_EMAIL_LIMIT: 5,
+      THROTTLE_REFRESH_LIMIT: 30,
     });
   });
 
