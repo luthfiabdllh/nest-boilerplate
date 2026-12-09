@@ -1,0 +1,42 @@
+import { Controller, Get, Res, ServiceUnavailableException, VERSION_NEUTRAL } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
+import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { SkipThrottle } from '@nestjs/throttler';
+import type { FastifyReply } from 'fastify';
+import { RawResponse } from '../http/raw-response.decorator.js';
+import { DatabaseHealthIndicator } from './database.health.js';
+
+/**
+ * - `GET /health/live`  — the process is up (no dependencies checked).
+ * - `GET /health/ready` — dependencies are reachable; 503 otherwise.
+ * Not versioned, not enveloped, not rate limited.
+ */
+@ApiExcludeController()
+@RawResponse()
+@SkipThrottle()
+@Controller({ path: 'health', version: VERSION_NEUTRAL })
+export class HealthController {
+  constructor(
+    private readonly health: HealthCheckService,
+    private readonly database: DatabaseHealthIndicator,
+  ) {}
+
+  @Get('live')
+  live() {
+    return { status: 'ok' };
+  }
+
+  @Get('ready')
+  @HealthCheck()
+  async ready(@Res({ passthrough: true }) reply: FastifyReply) {
+    try {
+      return await this.health.check([() => this.database.check()]);
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        void reply.status(503);
+        return error.getResponse();
+      }
+      throw error;
+    }
+  }
+}

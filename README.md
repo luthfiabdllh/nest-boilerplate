@@ -1,98 +1,76 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# nest-boilerplate
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQRS per module), pasangan dari [`next-boilerplate`](../next-boilerplate).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> 🚧 Template ini dibangun bertahap. Status saat ini: **F1 — Fondasi** (tooling, core, shared kernel, Prisma, aturan arsitektur). Module `users`, `auth`, outbox, email, observability, Docker production dan CI menyusul di fase berikutnya.
 
-## Description
+## Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Area       | Pilihan                                                                  |
+| ---------- | ------------------------------------------------------------------------ |
+| Runtime    | Node 24, ESM, TypeScript 6 (strict)                                      |
+| Framework  | NestJS 12 + Fastify, `@nestjs/cqrs`                                      |
+| Database   | PostgreSQL 18 + Prisma 7 (schema per module), `nestjs-cls` transactional |
+| Validasi   | Zod v4 via `@Body({ schema })` — OpenAPI 3.1 otomatis di `/docs`         |
+| Logging    | pino (`nestjs-pino`), request id di setiap log & response                |
+| Keamanan   | helmet, CORS, rate limiting (`@nestjs/throttler`)                        |
+| Test       | Vitest (unit, integration, e2e)                                          |
+| Arsitektur | dependency-cruiser (`npm run arch:check`)                                |
 
-## Project setup
+Alasan di balik setiap pilihan ada di [`docs/adr/`](docs/adr/README.md).
+
+## Menjalankan secara lokal
+
+Prasyarat: Node 24 (`nvm use`), Docker.
 
 ```bash
-$ npm install
+nvm use
+npm install
+cp .env.example .env
+docker compose up -d          # postgres, postgres-test, mailpit
+npm run start:dev             # http://localhost:4000
 ```
 
-## Compile and run the project
+| URL                                | Isi                                  |
+| ---------------------------------- | ------------------------------------ |
+| http://localhost:4000/docs         | Swagger UI (mati di production)      |
+| http://localhost:4000/docs-json    | Dokumen OpenAPI 3.1                  |
+| http://localhost:4000/health/live  | Liveness probe                       |
+| http://localhost:4000/health/ready | Readiness probe (cek database)       |
+| http://localhost:8025              | Mailpit (email yang terkirim di dev) |
 
-```bash
-# development
-$ npm run start
+## Script
 
-# watch mode
-$ npm run start:dev
+| Perintah             | Fungsi                                                        |
+| -------------------- | ------------------------------------------------------------- |
+| `npm run start:dev`  | Jalankan dengan watch mode                                    |
+| `npm run build`      | Build ke `dist/`                                              |
+| `npm run typecheck`  | Cek tipe TypeScript                                           |
+| `npm run lint`       | ESLint                                                        |
+| `npm run format`     | Prettier                                                      |
+| `npm run arch:check` | Cek aturan arsitektur (batas layer & module)                  |
+| `npm test`           | Unit test                                                     |
+| `npm run test:int`   | Integration test (butuh `docker compose up -d postgres-test`) |
+| `npm run test:e2e`   | E2E test (butuh `docker compose up -d postgres-test`)         |
+| `npm run db:migrate` | Buat & jalankan migration (development)                       |
+| `npm run db:deploy`  | Jalankan migration yang belum diterapkan                      |
+| `npm run db:studio`  | Prisma Studio                                                 |
 
-# production mode
-$ npm run start:prod
+## Struktur
+
+```
+src/
+  main.ts, app.factory.ts, app.module.ts
+  core/      infrastruktur global (config, database, context, http, logger, security, health)
+  shared/    kernel: base class domain, error code, pagination, rbac, kontrak antar module
+  modules/   bounded context — satu folder per module, masing-masing domain/application/infrastructure/presentation
+prisma/      schema.prisma (satu schema PostgreSQL per module) + migrations
+test/        e2e test + setup
+docs/adr/    catatan keputusan arsitektur
 ```
 
-## Run tests
+Konvensi lengkap (dipakai juga oleh AI assistant) ada di [`CLAUDE.md`](CLAUDE.md).
 
-```bash
-# unit tests
-$ npm run test
+## Commit
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Pesan commit mengikuti [Conventional Commits](https://www.conventionalcommits.org/) dan dicek oleh commitlint, contoh: `feat(users): tambah endpoint undangan`.

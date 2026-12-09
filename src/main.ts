@@ -1,8 +1,15 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import './load-env.js';
+import { InvalidEnvironmentError, parseEnv } from '@core/config/env.js';
+import { createApp } from './app.factory.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+try {
+  const env = parseEnv(process.env);
+  const app = await createApp({ trustProxy: env.TRUST_PROXY });
+  await app.listen(env.PORT, '0.0.0.0');
+} catch (error) {
+  if (error instanceof InvalidEnvironmentError) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  throw error;
 }
-bootstrap();

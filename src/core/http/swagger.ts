@@ -1,0 +1,29 @@
+import type { INestApplication } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+export const SWAGGER_PATH = 'docs';
+
+/**
+ * OpenAPI 3.1 docs at `/docs` (UI) and `/docs-json`.
+ * Request schemas come straight from the Zod schemas passed to
+ * `@Body({ schema })` / `@Query({ schema })` — no DTO classes needed.
+ *
+ * Mounted only when SWAGGER_ENABLED (default: everywhere except production).
+ * Guards do NOT protect these routes.
+ */
+export function setupSwagger(app: INestApplication): void {
+  const config = new DocumentBuilder()
+    .setOpenAPIVersion('3.1.0')
+    .setTitle('API')
+    .setDescription(
+      'All responses use the envelope `{ success, data?, error?: { code, message, details?, requestId }, meta? }`.',
+    )
+    .setVersion('1')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup(SWAGGER_PATH, app, document, {
+    jsonDocumentUrl: `${SWAGGER_PATH}-json`,
+  });
+}

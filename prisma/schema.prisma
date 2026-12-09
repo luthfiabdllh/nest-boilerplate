@@ -1,0 +1,16 @@
+// Modular monolith: every module owns one PostgreSQL schema.
+// - Models carry `@@schema("<module>")` and `@@map("<snake_case_table>")`.
+// - No `@relation` across schemas: modules reference each other by id only.
+// - A module's repositories touch only the models of its own schema.
+// The outbox tables (`nest_outbox`) are created by @nestjs/outbox, not Prisma.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["users", "auth", "audit"]
+}
