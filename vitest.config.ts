@@ -8,10 +8,17 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['src/**/*.spec.ts'],
+    setupFiles: ['./test/setup/unit.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/**/*.int-spec.ts', 'src/generated/**', 'src/main.ts'],
+      exclude: [
+        'src/**/*.spec.ts',
+        'src/**/*.int-spec.ts',
+        'src/**/testing/**',
+        'src/generated/**',
+        'src/main.ts',
+      ],
     },
   },
 });

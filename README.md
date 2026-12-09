@@ -2,7 +2,7 @@
 
 Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQRS per module), pasangan dari [`next-boilerplate`](../next-boilerplate).
 
-> 🚧 Template ini dibangun bertahap. Status saat ini: **F1 — Fondasi** (tooling, core, shared kernel, Prisma, aturan arsitektur). Module `users`, `auth`, outbox, email, observability, Docker production dan CI menyusul di fase berikutnya.
+> 🚧 Template ini dibangun bertahap. Selesai: **F1 — Fondasi** dan **F2 — Eventing + Users** (outbox, email, audit trail, module `users`). Berikutnya: F3 auth (login, refresh token, verifikasi email, lockout), F4 2FA + OAuth Google, F5 observability/Docker/CI, F6 integrasi Next.
 
 ## Stack
 
@@ -16,6 +16,35 @@ Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQR
 | Keamanan   | helmet, CORS, rate limiting (`@nestjs/throttler`)                        |
 | Test       | Vitest (unit, integration, e2e)                                          |
 | Arsitektur | dependency-cruiser (`npm run arch:check`)                                |
+
+## Module
+
+| Module          | Isi                                                                     | Schema DB |
+| --------------- | ----------------------------------------------------------------------- | --------- |
+| `users`         | Profil user, role, status, undangan — **module referensi** untuk ditiru | `users`   |
+| `audit`         | Audit trail dari event domain (`GET /v1/audit-logs`)                    | `audit`   |
+| `notifications` | Email (React Email) yang dipicu event                                   | —         |
+
+Event antar module lewat _transactional outbox_ (`@nestjs/outbox`, schema `nest_outbox`): event disimpan dalam transaksi yang sama dengan data, lalu dikirim ke consumer setelah commit.
+
+## Endpoint
+
+Semua route butuh `Authorization: Bearer <token>` kecuali yang ditandai publik. Dokumentasi lengkap di `/docs`.
+
+| Method & path                           | Permission     |
+| --------------------------------------- | -------------- |
+| `GET /v1/users` (search, filter, sort)  | `users:read`   |
+| `GET /v1/users/:id`                     | `users:read`   |
+| `POST /v1/users`                        | `users:create` |
+| `PATCH /v1/users/:id` (wajib `version`) | `users:update` |
+| `DELETE /v1/users/:id` (soft delete)    | `users:delete` |
+| `POST /v1/users/invitations`            | `users:invite` |
+| `GET /v1/users/invitations`             | `users:invite` |
+| `DELETE /v1/users/invitations/:id`      | `users:invite` |
+| `GET /v1/audit-logs` (cursor)           | `audit:read`   |
+| `GET /health/live`, `GET /health/ready` | publik         |
+
+> Sampai module `auth` selesai (F3), belum ada endpoint login, sehingga route yang dilindungi hanya bisa dicoba lewat e2e test (`bearer('admin', id)`).
 
 Alasan di balik setiap pilihan ada di [`docs/adr/`](docs/adr/README.md).
 

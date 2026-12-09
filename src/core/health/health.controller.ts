@@ -4,14 +4,17 @@ import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { RawResponse } from '../http/raw-response.decorator.js';
+import { OutboxHealthIndicator } from './outbox.health.js';
+import { Public } from '../security/decorators.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 /**
  * - `GET /health/live`  — the process is up (no dependencies checked).
- * - `GET /health/ready` — dependencies are reachable; 503 otherwise.
- * Not versioned, not enveloped, not rate limited.
+ * - `GET /health/ready` — database reachable and outbox not stuck; 503 otherwise.
+ * Public, not versioned, not enveloped, not rate limited.
  */
 @ApiExcludeController()
+@Public()
 @RawResponse()
 @SkipThrottle()
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
@@ -19,6 +22,7 @@ export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
     private readonly database: DatabaseHealthIndicator,
+    private readonly outbox: OutboxHealthIndicator,
   ) {}
 
   @Get('live')
@@ -30,7 +34,7 @@ export class HealthController {
   @HealthCheck()
   async ready(@Res({ passthrough: true }) reply: FastifyReply) {
     try {
-      return await this.health.check([() => this.database.check()]);
+      return await this.health.check([() => this.database.check(), () => this.outbox.check()]);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {
         void reply.status(503);

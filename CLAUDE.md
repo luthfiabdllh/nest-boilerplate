@@ -46,6 +46,36 @@ Inside a module:
 - **Cross-module communication** only through the buses or outbox events. Contracts (command/query classes and result types) live in `src/shared/contracts/<module>/` and are plain data — no domain classes.
 - Do not rely on a cross-module command joining the caller's transaction: call it after commit, or react to an outbox event.
 
+### Adding a module (e.g. `products`)
+
+`src/modules/users` is the reference module — copy its structure.
+
+1. `prisma/schema.prisma`: add `"products"` to `datasource.schemas`, models with `@@schema("products")`, `@@map(...)`, `version`, `created_by`/`updated_by`, `deleted_at`. Create the migration (`npm run db:migrate`, or `prisma migrate diff ... --script` into a new folder) and add partial unique indexes as SQL (Prisma ignores them — no drift).
+2. `domain/`: aggregate extending `AggregateRoot` (records events with `createDomainEvent`), errors extending `DomainError`, repository port + symbol token.
+3. `src/shared/contracts/products/`: events (`ProductEvents` topics + payload types) and any command/query other modules need.
+4. `application/`: one command/query + handler per use case (`@Transactional()` on writing handlers), read-model port for queries, DTO mapper.
+5. `infrastructure/`: Prisma repository (`withoutDeleted()`, version-checked `updateMany`, `events.publish(aggregate.pullEvents())`), read model, mappers.
+6. `presentation/`: Zod schemas (named response schemas with `.meta({ id })`), controller with `@RequirePermissions(...)` and `@ApiEnvelope(...)` on every route.
+7. `<name>.module.ts` registering handlers and adapters; import it in `app.module.ts`.
+8. `src/shared/rbac/rbac.ts` (+ next-boilerplate) for new permissions; `AUDITED_TOPICS` in the audit module for events worth auditing; `test/utils/database.ts` for new tables.
+9. Tests: domain + handler unit tests with in-memory fakes in `<module>/testing/`, a `*.int-spec.ts` for the Prisma adapters, e2e for the HTTP contract.
+
+## Security
+
+- Every route requires `Authorization: Bearer <access token>` unless `@Public()`. `@RequirePermissions('x:y')` adds RBAC; `@CurrentActor()` gives `{ userId, role, sessionId }`.
+- The guard verifies tokens through the `ACCESS_TOKEN_VERIFIER` port (`src/core/security/access-token-verifier.ts`), provided by the `auth` module. Core never imports modules.
+- Guards only protect HTTP routes. Command handlers that enforce business rules (e.g. "cannot delete yourself") receive the actor id in the command.
+
+## Events, outbox and email
+
+- Domain events → `OutboxEventPublisher.publish()` from the repository, inside the transaction. Topics: `<module>.<event>` (constants in `src/shared/contracts/<module>/`).
+- Consumers: `@OnOutboxMessage(topic, { consumer: 'stable-name' })` on a provider in the consuming module's `infrastructure/`; they receive `IntegrationEvent<Payload>`. Delivery is at least once:
+  - database effects → wrap in `OutboxConsumerTransaction.processOnce(ctx, work)` (exactly once);
+  - external effects (email, HTTP) → must be idempotent; pass `ctx.message.id` as the idempotency key.
+- Never put secrets in events except where a consumer needs them (invitation token); the audit mapper redacts keys matching `token|password|secret|code`.
+- Security-critical reactions (revoking sessions) run synchronously via `CommandBus`, not via the outbox.
+- Emails: a React Email component + `Mailable` class in `src/modules/notifications/infrastructure/mail/`, sent with `Mailer.send(MailClass, { to, data })` from a consumer. Links point to the frontend (`APP_URL`).
+
 ## Database
 
 - Each module owns one PostgreSQL schema: models declare `@@schema("<module>")` and `@@map("<snake_case>")`. No `@relation` across schemas — reference other modules by id. A module's repositories touch only its own models.
@@ -67,6 +97,8 @@ Inside a module:
 - Integration `src/**/*.int-spec.ts`: Prisma repositories and infrastructure against `DATABASE_URL_TEST`.
 - E2E `test/**/*.e2e-spec.ts`: boot the real app with `createTestApp()` and call `app.inject()`.
 - Set `TEST_LOG_LEVEL=debug` to see app logs in integration/e2e runs.
+- In integration/e2e the outbox relay is off and mail goes to memory: call `flushOutbox(app)` to deliver events, `mailbox(app).assertSent({ to })` to check emails, `bearer('admin', userId)` for a test token, `cleanDatabase(app)` in `beforeEach`, `inTransaction(app, fn)` to call repositories directly.
+- `@Transactional()` is a no-op in unit tests (`test/setup/unit.ts`).
 
 ## Git
 

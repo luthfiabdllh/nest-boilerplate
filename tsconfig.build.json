@@ -11,6 +11,7 @@
     "dist",
     "**/*.spec.ts",
     "**/*.int-spec.ts",
-    "**/*.e2e-spec.ts"
+    "**/*.e2e-spec.ts",
+    "**/testing/**"
   ]
 }

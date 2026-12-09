@@ -14,8 +14,10 @@ export const PERMISSIONS = [
   'users:create',
   'users:update',
   'users:delete',
+  'users:invite',
   'settings:manage',
   'reports:view',
+  'audit:read',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -26,8 +28,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'users:create',
     'users:update',
     'users:delete',
+    'users:invite',
     'settings:manage',
     'reports:view',
+    'audit:read',
   ],
   moderator: ['users:read', 'users:update', 'reports:view'],
   user: [],

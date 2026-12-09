@@ -26,6 +26,10 @@ export default function setup(): void {
   // Quiet by default; `TEST_LOG_LEVEL=debug npm run test:e2e` to see app logs.
   process.env.LOG_LEVEL = process.env.TEST_LOG_LEVEL ?? 'silent';
   process.env.APP_URL ??= 'http://localhost:3000';
+  // Deterministic tests: no background relay (tests flush the outbox
+  // explicitly) and no real email.
+  process.env.OUTBOX_RELAY_ENABLED = 'false';
+  process.env.MAIL_TRANSPORT = 'memory';
 
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: process.env });
 }

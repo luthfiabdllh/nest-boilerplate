@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import * as z from 'zod';
 import { offsetPaginationSchema, Paginated } from '@shared/application/pagination.js';
+import { Public } from '@core/security/decorators.js';
 import { ConcurrencyError } from '@shared/domain/domain-error.js';
 import { createTestApp } from './utils/test-app.js';
 
@@ -11,6 +12,7 @@ const createThingSchema = z.object({
 });
 
 /** Routes that exercise the cross-cutting HTTP behaviour of the core. */
+@Public()
 @Controller('probe')
 class ProbeController {
   @Post()
@@ -119,7 +121,10 @@ describe('core HTTP behaviour (e2e)', () => {
 
     const ready = await app.inject({ method: 'GET', url: '/health/ready' });
     expect(ready.statusCode).toBe(200);
-    expect(ready.json()).toMatchObject({ status: 'ok', info: { database: { status: 'up' } } });
+    expect(ready.json()).toMatchObject({
+      status: 'ok',
+      info: { database: { status: 'up' }, outbox: { status: 'up', pending: 0 } },
+    });
   });
 
   it('sets security headers and exposes OpenAPI 3.1 docs outside production', async () => {

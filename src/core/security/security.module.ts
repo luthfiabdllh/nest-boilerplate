@@ -2,13 +2,15 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../config/config.module.js';
+import { AuthenticationGuard } from './authentication.guard.js';
+import { PermissionGuard } from './permission.guard.js';
 
 /**
- * Rate limiting per client IP (default throttler). Stricter, named limits for
- * sensitive routes are added with `@Throttle()` where they are declared.
- *
- * Storage is in-memory: limits are per instance and reset on restart. Behind
- * a proxy set TRUST_PROXY=true, otherwise every request shares the proxy's IP.
+ * Global guards, in this order:
+ * 1. ThrottlerGuard       rate limit per client IP (in-memory: per instance;
+ *                         behind a proxy set TRUST_PROXY=true)
+ * 2. AuthenticationGuard  Bearer token required unless `@Public()`
+ * 3. PermissionGuard      `@RequirePermissions(...)`
  */
 @Module({
   imports: [
@@ -25,6 +27,10 @@ import { AppConfig } from '../config/config.module.js';
       }),
     }),
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthenticationGuard },
+    { provide: APP_GUARD, useClass: PermissionGuard },
+  ],
 })
 export class SecurityModule {}

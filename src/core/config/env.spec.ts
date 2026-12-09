@@ -5,6 +5,13 @@ const base = {
   DATABASE_URL: 'postgresql://app:app@localhost:5432/app',
 };
 
+const production = {
+  ...base,
+  NODE_ENV: 'production',
+  MAIL_TRANSPORT: 'smtp',
+  SMTP_URL: 'smtp://mail:587',
+};
+
 describe('parseEnv', () => {
   it('applies defaults and coerces values', () => {
     const env = parseEnv({
@@ -24,10 +31,13 @@ describe('parseEnv', () => {
 
   it('enables Swagger by default everywhere except production', () => {
     expect(parseEnv(base).SWAGGER_ENABLED).toBe(true);
-    expect(parseEnv({ ...base, NODE_ENV: 'production' }).SWAGGER_ENABLED).toBe(false);
-    expect(
-      parseEnv({ ...base, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }).SWAGGER_ENABLED,
-    ).toBe(true);
+    expect(parseEnv(production).SWAGGER_ENABLED).toBe(false);
+    expect(parseEnv({ ...production, SWAGGER_ENABLED: 'true' }).SWAGGER_ENABLED).toBe(true);
+  });
+
+  it('requires a real mail transport in production', () => {
+    expect(() => parseEnv({ ...production, MAIL_TRANSPORT: 'log' })).toThrow(/MAIL_TRANSPORT/);
+    expect(() => parseEnv({ ...base, MAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);
   });
 
   it('lists every invalid variable in one error', () => {

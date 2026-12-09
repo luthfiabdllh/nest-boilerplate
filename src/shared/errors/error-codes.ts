@@ -25,6 +25,19 @@ export const ErrorCode = {
   // ── Concurrency (optimistic locking) ───────────────────────────────────────
   VERSION_REQUIRED: 'VERSION_REQUIRED',
   CONCURRENCY_CONFLICT: 'CONCURRENCY_CONFLICT',
+
+  // ── users ──────────────────────────────────────────────────────────────────
+  USER_NOT_FOUND: 'USER_NOT_FOUND',
+  USER_EMAIL_TAKEN: 'USER_EMAIL_TAKEN',
+  /** Admins cannot delete, deactivate or change the role of their own account. */
+  USER_CANNOT_MODIFY_SELF: 'USER_CANNOT_MODIFY_SELF',
+  USER_DELETED: 'USER_DELETED',
+  INVITATION_NOT_FOUND: 'INVITATION_NOT_FOUND',
+  /** Unknown, expired, revoked or already used invitation token (deliberately not distinguished). */
+  INVITATION_INVALID: 'INVITATION_INVALID',
+
+  // ── audit ──────────────────────────────────────────────────────────────────
+  AUDIT_INVALID_CURSOR: 'AUDIT_INVALID_CURSOR',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

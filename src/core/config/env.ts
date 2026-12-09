@@ -19,6 +19,8 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
+    /** Product name shown in emails. */
+    APP_NAME: z.string().min(1).default('App'),
     APP_URL: z.url(),
     CORS_ORIGINS: commaList.default([]),
     TRUST_PROXY: booleanString.default(false),
@@ -32,6 +34,31 @@ export const envSchema = z
 
     THROTTLE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+
+    // Outbox relay (publishes domain events after commit)
+    OUTBOX_RELAY_ENABLED: booleanString.default(true),
+    OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(1000),
+    OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(20),
+    OUTBOX_INBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+    OUTBOX_DEAD_LETTER_RETENTION_DAYS: z.coerce.number().int().positive().default(14),
+    // /health/ready fails when the oldest pending event waited longer than this
+    OUTBOX_MAX_LAG_SECONDS: z.coerce.number().int().positive().default(300),
+
+    // Email
+    MAIL_TRANSPORT: z.enum(['smtp', 'log', 'memory']).default('log'),
+    SMTP_URL: z.string().optional(),
+    MAIL_FROM: z.string().min(3).default('App <no-reply@example.com>'),
+
+    // Invitations
+    INVITATION_TTL_HOURS: z.coerce.number().int().positive().default(72),
+  })
+  .refine((env) => env.MAIL_TRANSPORT !== 'smtp' || !!env.SMTP_URL, {
+    message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp',
+    path: ['SMTP_URL'],
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.MAIL_TRANSPORT === 'smtp', {
+    message: 'MAIL_TRANSPORT must be smtp in production (log/memory never deliver email)',
+    path: ['MAIL_TRANSPORT'],
   })
   .transform((env) => ({
     ...env,

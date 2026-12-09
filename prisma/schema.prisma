@@ -3,6 +3,12 @@
 // - No `@relation` across schemas: modules reference each other by id only.
 // - A module's repositories touch only the models of its own schema.
 // The outbox tables (`nest_outbox`) are created by @nestjs/outbox, not Prisma.
+//
+// Business tables (ADR 0008): uuid v7 ids generated in the domain, `version`
+// for optimistic locking, `created_by` / `updated_by`, soft delete via
+// `deleted_at`. Unique constraints that must ignore deleted rows are partial
+// indexes written in the migration SQL (Prisma can't express them) — they are
+// listed in a comment on the model.
 
 generator client {
   provider     = "prisma-client"
@@ -13,4 +19,84 @@ generator client {
 datasource db {
   provider = "postgresql"
   schemas  = ["users", "auth", "audit"]
+}
+
+// ─── users ──────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  admin
+  moderator
+  user
+
+  @@schema("users")
+}
+
+enum UserStatus {
+  active
+  inactive
+
+  @@schema("users")
+}
+
+/// Partial unique index (migration SQL): users_email_active_key ON (email) WHERE deleted_at IS NULL
+model User {
+  id        String     @id @db.Uuid
+  email     String
+  name      String
+  role      UserRole   @default(user)
+  status    UserStatus @default(active)
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?    @map("created_by") @db.Uuid
+  updatedBy String?    @map("updated_by") @db.Uuid
+  deletedAt DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("users")
+  @@schema("users")
+}
+
+/// Partial unique index (migration SQL): invitations_email_pending_key ON (email)
+/// WHERE accepted_at IS NULL AND revoked_at IS NULL — one open invitation per email.
+model Invitation {
+  id         String    @id @db.Uuid
+  email      String
+  role       UserRole
+  tokenHash  String    @unique @map("token_hash")
+  invitedBy  String?   @map("invited_by") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// Set when accepted: the user created from this invitation.
+  userId     String?   @map("user_id") @db.Uuid
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("invitations")
+  @@schema("users")
+}
+
+// ─── audit ──────────────────────────────────────────────────────────────────
+
+/// Append-only. Written by the audit module's outbox consumer; `id` is the event id.
+model AuditLog {
+  id         String   @id @db.Uuid
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  actorId    String?  @map("actor_id") @db.Uuid
+  metadata   Json     @default("{}")
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  requestId  String?  @map("request_id")
+
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@map("audit_logs")
+  @@schema("audit")
 }

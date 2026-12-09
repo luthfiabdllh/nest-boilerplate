@@ -1,6 +1,6 @@
 {
-  "*.ts": ["eslint --fix", "prettier --write"],
   "*.{js,mjs,cjs}": ["prettier --write"],
   "*.{json,md,yml,yaml}": ["prettier --write"],
-  "prisma/schema.prisma": ["prisma format"]
+  "prisma/schema.prisma": ["prisma format"],
+  "*.{ts,tsx}": ["eslint --fix", "prettier --write"]
 }
