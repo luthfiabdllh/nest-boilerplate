@@ -123,7 +123,7 @@ describe('core HTTP behaviour (e2e)', () => {
     expect(ready.statusCode).toBe(200);
     expect(ready.json()).toMatchObject({
       status: 'ok',
-      info: { database: { status: 'up' }, outbox: { status: 'up', pending: 0 } },
+      info: { database: { status: 'up' }, outbox: { status: 'up', deadLetters: 0 } },
     });
   });
 

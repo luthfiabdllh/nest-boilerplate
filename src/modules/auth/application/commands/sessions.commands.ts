@@ -40,17 +40,16 @@ import {
   type PasswordHasher,
 } from '../ports.js';
 import { SessionIssuer } from '../session-issuer.js';
+import { SignInFlow, type SignInResult } from '../sign-in-flow.js';
 
 // ─── Login ──────────────────────────────────────────────────────────────────
 
-export interface LoginResult extends AuthTokens {
-  user: UserDto;
-}
-
-export class LoginCommand extends Command<LoginResult> {
+export class LoginCommand extends Command<SignInResult> {
   constructor(
     public readonly email: string,
     public readonly password: string,
+    /** From a previous "remember this device": skips the 2FA code while valid. */
+    public readonly trustedDeviceToken?: string,
   ) {
     super();
   }
@@ -61,7 +60,8 @@ export class LoginCommand extends Command<LoginResult> {
  *
  * Order matters: unknown accounts burn the same hashing time; a locked
  * account is refused before the password is checked; status and email
- * verification are only revealed after a correct password. Failures are
+ * verification are only revealed after a correct password; then 2FA may be
+ * required (see SignInFlow). Failures are
  * recorded (lockout counter, audit event) in their own transaction, which
  * commits before the error is thrown.
  */
@@ -73,10 +73,10 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
     @Inject(AUTH_EVENT_PUBLISHER) private readonly events: AuthEventPublisher,
     @Inject(AUTH_SETTINGS) private readonly settings: AuthSettings,
-    private readonly sessionIssuer: SessionIssuer,
+    private readonly signIn: SignInFlow,
   ) {}
 
-  async execute({ email, password }: LoginCommand): Promise<LoginResult> {
+  async execute({ email, password, trustedDeviceToken }: LoginCommand): Promise<SignInResult> {
     const user = await this.queryBus.execute(new FindUserByEmailQuery(email));
     const credential = user ? await this.credentials.findByUserId(user.id) : null;
 
@@ -111,8 +111,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
     const upgradedHash = this.hasher.needsRehash(credential.passwordHash)
       ? await this.hasher.hash(password)
       : null;
-    const tokens = await this.succeed(credential, user, upgradedHash);
-    return { ...tokens, user };
+    return this.succeed(credential, user, upgradedHash, trustedDeviceToken);
   }
 
   @Transactional()
@@ -120,13 +119,15 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
     credential: Credential,
     user: UserDto,
     upgradedHash: string | null,
-  ): Promise<AuthTokens> {
+    trustedDeviceToken: string | undefined,
+  ): Promise<SignInResult> {
     const dirty =
       credential.failedLoginCount > 0 || credential.lockedUntil !== null || !!upgradedHash;
     credential.recordSuccessfulLogin();
     if (upgradedHash) credential.upgradePasswordHash(upgradedHash);
     if (dirty) await this.credentials.save(credential);
-    return this.sessionIssuer.start(user, 'password');
+    // Second factor (or forced 2FA setup) when required, otherwise a session.
+    return this.signIn.afterFirstFactor(user, 'password', trustedDeviceToken);
   }
 
   /** Returns true when this failure locked the account. */

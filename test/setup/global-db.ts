@@ -35,6 +35,10 @@ export default function setup(): void {
   process.env.REFRESH_REUSE_GRACE_SECONDS = '1';
   delete process.env.JWT_PRIVATE_KEY;
   process.env.JWT_KID = 'test';
+  // 2FA is mandatory for moderators in tests (admins and users: optional).
+  process.env.MFA_REQUIRED_ROLES = 'moderator';
+  process.env.REGISTRATION_MODE = 'open';
+  process.env.EMAIL_VERIFICATION_REQUIRED = 'true';
 
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: process.env });
 }

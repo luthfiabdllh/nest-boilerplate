@@ -40,19 +40,40 @@ export interface Tokens {
   refreshToken: string;
 }
 
+export interface SignInBody {
+  status: 'authenticated' | 'mfa_required' | 'mfa_setup_required';
+  accessToken?: string;
+  refreshToken?: string;
+  mfaToken?: string;
+  trustedDeviceToken?: string;
+}
+
+/** POST /auth/login; returns the sign-in result whatever its status. */
+export async function signIn(
+  app: NestFastifyApplication,
+  email: string,
+  password = PASSWORD,
+  extra: Record<string, unknown> = {},
+): Promise<SignInBody> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/v1/auth/login',
+    payload: { email, password, ...extra },
+    remoteAddress: nextIp(),
+  });
+  if (res.statusCode !== 200) throw new Error(`login failed: ${res.statusCode} ${res.body}`);
+  return res.json<{ data: SignInBody }>().data;
+}
+
+/** Signs in a user without 2FA and returns the tokens. */
 export async function login(
   app: NestFastifyApplication,
   email: string,
   password = PASSWORD,
 ): Promise<Tokens> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/v1/auth/login',
-    payload: { email, password },
-    remoteAddress: nextIp(),
-  });
-  if (res.statusCode !== 200) throw new Error(`login failed: ${res.statusCode} ${res.body}`);
-  return res.json<{ data: Tokens }>().data;
+  const result = await signIn(app, email, password);
+  if (result.status !== 'authenticated') throw new Error(`login needs ${result.status}`);
+  return { accessToken: result.accessToken!, refreshToken: result.refreshToken! };
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });

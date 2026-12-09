@@ -156,6 +156,92 @@ model OneTimeToken {
   @@schema("auth")
 }
 
+/// TOTP authenticator of a user. `enabled_at` is null while enrolment is
+/// pending (secret shown, first code not confirmed yet).
+model MfaFactor {
+  userId          String    @id @map("user_id") @db.Uuid
+  /// AES-256-GCM ciphertext (see FieldEncryption); never the plain secret.
+  secretEncrypted String    @map("secret_encrypted")
+  enabledAt       DateTime? @map("enabled_at") @db.Timestamptz(3)
+  /// TOTP time step of the last accepted code: a code is never accepted twice.
+  lastUsedStep    BigInt?   @map("last_used_step")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("mfa_factors")
+  @@schema("auth")
+}
+
+/// Single-use backup codes (SHA-256 of 80-bit random codes).
+model MfaRecoveryCode {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+  @@schema("auth")
+}
+
+enum MfaChallengePurpose {
+  verify
+  enroll
+
+  @@schema("auth")
+}
+
+/// A sign-in that passed the first factor and waits for the second one
+/// (`verify`) or for a forced 2FA setup (`enroll`). Its token is the
+/// `mfaToken` returned by login.
+model MfaChallenge {
+  id        String              @id @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  purpose   MfaChallengePurpose
+  method    String
+  tokenHash String              @unique @map("token_hash")
+  attempts  Int                 @default(0)
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?           @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("mfa_challenges")
+  @@schema("auth")
+}
+
+/// "Remember this device": skips the second factor until it expires.
+model TrustedDevice {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("trusted_devices")
+  @@schema("auth")
+}
+
+/// External identity (e.g. Google `sub`) linked to a user.
+model OAuthAccount {
+  id             String   @id @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  provider       String
+  providerUserId String   @map("provider_user_id")
+  email          String
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime @map("last_used_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("oauth_accounts")
+  @@schema("auth")
+}
+
 // ─── audit ──────────────────────────────────────────────────────────────────
 
 /// Append-only. Written by the audit module's outbox consumer; `id` is the event id.

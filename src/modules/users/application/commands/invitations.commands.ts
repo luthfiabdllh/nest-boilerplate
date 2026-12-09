@@ -2,7 +2,10 @@ import { Inject } from '@nestjs/common';
 import { Command, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { Transactional } from '@nestjs-cls/transactional';
 import type { UserDto } from '@shared/contracts/users/user.dto.js';
-import { AcceptInvitationCommand } from '@shared/contracts/users/users.contracts.js';
+import {
+  AcceptInvitationByEmailCommand,
+  AcceptInvitationCommand,
+} from '@shared/contracts/users/users.contracts.js';
 import type { Role } from '@shared/rbac/rbac.js';
 import { hashToken } from '@shared/utils/secure-token.js';
 import { Invitation } from '../../domain/invitation.entity.js';
@@ -112,17 +115,41 @@ export class AcceptInvitationHandler implements ICommandHandler<AcceptInvitation
   @Transactional()
   async execute({ input }: AcceptInvitationCommand): Promise<UserDto> {
     const invitation = await this.invitations.findByTokenHash(hashToken(input.token));
-    if (!invitation?.isPending()) throw new InvalidInvitationError();
-    if (await this.users.findByEmail(invitation.email)) throw new UserEmailTakenError();
-
-    const user = User.create(
-      { email: invitation.email, name: input.name, role: invitation.role, status: 'active' },
-      'invitation',
-    );
-    invitation.accept(user.id);
-
-    await this.users.save(user);
-    await this.invitations.save(invitation);
-    return toUserDto(user);
+    return acceptInvitation(invitation, input.name, this.users, this.invitations);
   }
+}
+
+/** Contract command: OAuth sign-in with a verified email in REGISTRATION_MODE=invite. */
+@CommandHandler(AcceptInvitationByEmailCommand)
+export class AcceptInvitationByEmailHandler implements ICommandHandler<AcceptInvitationByEmailCommand> {
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(INVITATION_REPOSITORY) private readonly invitations: InvitationRepository,
+  ) {}
+
+  @Transactional()
+  async execute({ input }: AcceptInvitationByEmailCommand): Promise<UserDto> {
+    const invitation = await this.invitations.findOpenByEmail(input.email);
+    return acceptInvitation(invitation, input.name, this.users, this.invitations);
+  }
+}
+
+async function acceptInvitation(
+  invitation: Invitation | null,
+  name: string,
+  users: UserRepository,
+  invitations: InvitationRepository,
+): Promise<UserDto> {
+  if (!invitation?.isPending()) throw new InvalidInvitationError();
+  if (await users.findByEmail(invitation.email)) throw new UserEmailTakenError();
+
+  const user = User.create(
+    { email: invitation.email, name, role: invitation.role, status: 'active' },
+    'invitation',
+  );
+  invitation.accept(user.id);
+
+  await users.save(user);
+  await invitations.save(invitation);
+  return toUserDto(user);
 }

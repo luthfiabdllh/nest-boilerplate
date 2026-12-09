@@ -73,6 +73,26 @@ export const envSchema = z
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
     EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
 
+    // Field encryption (MFA secrets): base64 of 32 random bytes
+    // (`npm run keys:generate`). Optional outside production (an insecure
+    // fixed development key is used). ENCRYPTION_PREVIOUS_KEYS: comma list,
+    // still accepted for decryption after a rotation.
+    ENCRYPTION_KEY: z.string().optional(),
+    ENCRYPTION_PREVIOUS_KEYS: commaList.default([]),
+
+    // Two-factor authentication (TOTP)
+    /** Roles that must use 2FA, e.g. `admin,moderator`. Empty: optional for everyone. */
+    MFA_REQUIRED_ROLES: commaList.default([]),
+    /** "Remember this device" lifetime; 0 disables the feature. */
+    MFA_TRUSTED_DEVICE_DAYS: z.coerce.number().int().min(0).default(30),
+    MFA_CHALLENGE_TTL_MINUTES: z.coerce.number().int().positive().default(10),
+
+    // OAuth (Google). Unset client id: Google sign-in is disabled.
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    /** Redirect URIs the frontend may use (must also be registered at Google). */
+    OAUTH_REDIRECT_URIS: commaList.optional(),
+
     // `npm run db:seed`
     SEED_ADMIN_EMAIL: z.email().optional(),
     SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
@@ -86,6 +106,14 @@ export const envSchema = z
     message: 'MAIL_TRANSPORT must be smtp in production (log/memory never deliver email)',
     path: ['MAIL_TRANSPORT'],
   })
+  .refine((env) => env.NODE_ENV !== 'production' || !!env.ENCRYPTION_KEY, {
+    message: 'ENCRYPTION_KEY is required in production (npm run keys:generate)',
+    path: ['ENCRYPTION_KEY'],
+  })
+  .refine((env) => !env.GOOGLE_CLIENT_ID || !!env.GOOGLE_CLIENT_SECRET, {
+    message: 'GOOGLE_CLIENT_SECRET is required with GOOGLE_CLIENT_ID',
+    path: ['GOOGLE_CLIENT_SECRET'],
+  })
   .refine((env) => env.NODE_ENV !== 'production' || !!env.JWT_PRIVATE_KEY, {
     message: 'JWT_PRIVATE_KEY is required in production (npm run keys:generate)',
     path: ['JWT_PRIVATE_KEY'],
@@ -93,6 +121,9 @@ export const envSchema = z
   .transform((env) => ({
     ...env,
     SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    OAUTH_REDIRECT_URIS: env.OAUTH_REDIRECT_URIS ?? [
+      new URL('/api/auth/oauth/google/callback', env.APP_URL).toString(),
+    ],
   }));
 
 export type Env = z.infer<typeof envSchema>;

@@ -78,7 +78,7 @@ describe('auth API (e2e, real tokens)', () => {
 
   describe('sign-in', () => {
     it('issues RS256 tokens verifiable with the public JWKS (as next-boilerplate does)', async () => {
-      const user = await createAccount(app, 'ann@example.com', 'moderator');
+      const user = await createAccount(app, 'ann@example.com', 'admin');
       const { accessToken } = await login(app, 'ann@example.com');
 
       const jwks = (
@@ -91,7 +91,7 @@ describe('auth API (e2e, real tokens)', () => {
       expect(payload).toMatchObject({
         userId: user.id,
         email: 'ann@example.com',
-        role: 'moderator',
+        role: 'admin',
       });
 
       expect((await me(accessToken)).json().data).toMatchObject({ id: user.id });
@@ -281,7 +281,7 @@ describe('auth API (e2e, real tokens)', () => {
         method: 'POST',
         url: '/v1/users/invitations',
         headers: auth(admin.accessToken),
-        payload: { email: 'guest@example.com', role: 'moderator' },
+        payload: { email: 'guest@example.com', role: 'admin' },
       });
       await flushOutbox(app);
       const token = tokenFromMail('guest@example.com', '/accept-invite');
@@ -292,7 +292,7 @@ describe('auth API (e2e, real tokens)', () => {
         password: PASSWORD,
       });
       expect(accepted.statusCode).toBe(201);
-      expect(accepted.json().data).toMatchObject({ email: 'guest@example.com', role: 'moderator' });
+      expect(accepted.json().data).toMatchObject({ email: 'guest@example.com', role: 'admin' });
       await expect(login(app, 'guest@example.com')).resolves.toBeDefined();
     });
 

@@ -52,6 +52,23 @@ export const ErrorCode = {
   /** Unknown, expired or used email link token (reset, setup, verification). */
   AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID',
   AUTH_INVALID_CURRENT_PASSWORD: 'AUTH_INVALID_CURRENT_PASSWORD',
+  /** Unknown, expired, used or exhausted `mfaToken`: sign in again. */
+  AUTH_MFA_CHALLENGE_INVALID: 'AUTH_MFA_CHALLENGE_INVALID',
+  /** Wrong 2FA or recovery code; `details.attemptsLeft`. */
+  AUTH_MFA_CODE_INVALID: 'AUTH_MFA_CODE_INVALID',
+  AUTH_MFA_ALREADY_ENABLED: 'AUTH_MFA_ALREADY_ENABLED',
+  AUTH_MFA_NOT_ENABLED: 'AUTH_MFA_NOT_ENABLED',
+  /** 2FA cannot be turned off: the user's role requires it (MFA_REQUIRED_ROLES). */
+  AUTH_MFA_REQUIRED_BY_ROLE: 'AUTH_MFA_REQUIRED_BY_ROLE',
+  AUTH_OAUTH_PROVIDER_UNAVAILABLE: 'AUTH_OAUTH_PROVIDER_UNAVAILABLE',
+  AUTH_OAUTH_REDIRECT_NOT_ALLOWED: 'AUTH_OAUTH_REDIRECT_NOT_ALLOWED',
+  /** The provider rejected the code or returned an invalid ID token. */
+  AUTH_OAUTH_FAILED: 'AUTH_OAUTH_FAILED',
+  AUTH_OAUTH_EMAIL_NOT_VERIFIED: 'AUTH_OAUTH_EMAIL_NOT_VERIFIED',
+  /** No account for this identity and sign-up is not allowed (REGISTRATION_MODE). */
+  AUTH_OAUTH_NO_ACCOUNT: 'AUTH_OAUTH_NO_ACCOUNT',
+  /** Unlinking would leave the account without any way to sign in. */
+  AUTH_OAUTH_LAST_SIGN_IN_METHOD: 'AUTH_OAUTH_LAST_SIGN_IN_METHOD',
 
   // ── audit ──────────────────────────────────────────────────────────────────
   AUDIT_INVALID_CURSOR: 'AUDIT_INVALID_CURSOR',

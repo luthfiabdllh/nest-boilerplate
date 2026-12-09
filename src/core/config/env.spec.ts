@@ -11,6 +11,7 @@ const production = {
   MAIL_TRANSPORT: 'smtp',
   SMTP_URL: 'smtp://mail:587',
   JWT_PRIVATE_KEY: 'base64-pem',
+  ENCRYPTION_KEY: 'base64-key',
 };
 
 describe('parseEnv', () => {
@@ -45,6 +46,13 @@ describe('parseEnv', () => {
     const { JWT_PRIVATE_KEY: _key, ...withoutKey } = production;
     expect(() => parseEnv(withoutKey)).toThrow(/JWT_PRIVATE_KEY/);
     expect(parseEnv(base).JWT_PRIVATE_KEY).toBeUndefined();
+  });
+
+  it('defaults the OAuth redirect to the Next.js callback route', () => {
+    expect(parseEnv(base).OAUTH_REDIRECT_URIS).toEqual([
+      'http://localhost:3000/api/auth/oauth/google/callback',
+    ]);
+    expect(() => parseEnv({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
   });
 
   it('lists every invalid variable in one error', () => {

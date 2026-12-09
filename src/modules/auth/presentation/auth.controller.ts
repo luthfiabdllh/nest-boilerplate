@@ -27,11 +27,11 @@ import {
   RegisterCommand,
 } from '../application/commands/registration.commands.js';
 import {
-  type LoginResult,
   LoginCommand,
   LogoutCommand,
   RefreshSessionCommand,
 } from '../application/commands/sessions.commands.js';
+import type { SignInResult } from '../application/sign-in-flow.js';
 import type { AuthTokens } from '../application/ports.js';
 import { InvalidRefreshTokenError } from '../domain/auth.errors.js';
 import {
@@ -43,13 +43,13 @@ import {
   emailBodySchema,
   type LoginBody,
   loginBodySchema,
-  loginResponseSchema,
   meSchema,
   type RegisterBody,
   registerBodySchema,
   type ResetPasswordBody,
   resetPasswordBodySchema,
   type TokenBody,
+  signInResultSchema,
   tokenBodySchema,
   tokensSchema,
   type UpdateMeBody,
@@ -81,11 +81,13 @@ export class AuthController {
   @ApiOperation({
     summary: 'Sign in with email and password',
     description:
-      '401 AUTH_INVALID_CREDENTIALS · 423 AUTH_ACCOUNT_LOCKED · 403 AUTH_USER_INACTIVE · 403 AUTH_EMAIL_NOT_VERIFIED',
+      '`status`: authenticated (tokens) · mfa_required (POST /auth/mfa/verify) · mfa_setup_required (POST /auth/mfa/enroll/*). Errors: 401 AUTH_INVALID_CREDENTIALS · 423 AUTH_ACCOUNT_LOCKED · 403 AUTH_USER_INACTIVE · 403 AUTH_EMAIL_NOT_VERIFIED',
   })
-  @ApiEnvelope(loginResponseSchema)
-  login(@Body({ schema: loginBodySchema }) body: LoginBody): Promise<LoginResult> {
-    return this.commandBus.execute(new LoginCommand(body.email, body.password));
+  @ApiEnvelope(signInResultSchema)
+  login(@Body({ schema: loginBodySchema }) body: LoginBody): Promise<SignInResult> {
+    return this.commandBus.execute(
+      new LoginCommand(body.email, body.password, body.trustedDeviceToken),
+    );
   }
 
   @Public()

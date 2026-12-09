@@ -2,7 +2,7 @@
 
 Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQRS per module), pasangan dari [`next-boilerplate`](../next-boilerplate).
 
-> 🚧 Template ini dibangun bertahap. Selesai: **F1 — Fondasi**, **F2 — Eventing + Users**, **F3 — Auth inti** (login, refresh token, verifikasi email, lockout, reset password, mode registrasi). Berikutnya: F4 2FA + OAuth Google, F5 observability/Docker/CI, F6 integrasi Next.
+> 🚧 Template ini dibangun bertahap. Selesai: **F1 — Fondasi**, **F2 — Eventing + Users**, **F3 — Auth inti**, **F4 — 2FA + login Google**. Berikutnya: F5 observability/Docker/CI, F6 integrasi Next.
 
 ## Stack
 
@@ -51,6 +51,8 @@ Semua route butuh `Authorization: Bearer <token>` kecuali yang ditandai publik. 
 - **Lockout**: `LOGIN_MAX_ATTEMPTS` kali salah password berturut-turut → akun terkunci `LOGIN_LOCKOUT_MINUTES` menit (423). Reset password membuka kunci.
 - **Registrasi**: `REGISTRATION_MODE=open | invite | closed`. User yang dibuat admin menerima email untuk membuat password.
 - **Verifikasi email**: wajib bila `EMAIL_VERIFICATION_REQUIRED=true` (default).
+- **2FA (TOTP)**: opsional per user, wajib untuk role di `MFA_REQUIRED_ROLES` (setup dipaksa saat login). `POST /auth/login` mengembalikan `status`: `authenticated`, `mfa_required` (kirim kode ke `/auth/mfa/verify` dengan `mfaToken`), atau `mfa_setup_required`. Ada 10 recovery code, opsi "ingat perangkat" (`MFA_TRUSTED_DEVICE_DAYS`), dan admin bisa me-reset 2FA user lain.
+- **Login Google**: isi `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Next.js menjalankan redirect (PKCE) lalu mengirim `code` ke `POST /v1/auth/oauth/google`. Akun dengan email terverifikasi yang sama otomatis ditautkan; akun baru mengikuti `REGISTRATION_MODE`.
 - Next.js memverifikasi token lewat `JWT_JWKS_URL=http://localhost:4000/.well-known/jwks.json` dengan `JWT_ISSUER` / `JWT_AUDIENCE` yang sama.
 
 ### Rotasi kunci JWT

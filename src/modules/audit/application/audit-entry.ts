@@ -39,6 +39,12 @@ export const AUDITED_TOPICS: Record<string, string> = {
   [AuthEvents.emailVerified]: 'user',
   [AuthEvents.sessionsRevoked]: 'user',
   [AuthEvents.refreshTokenReused]: 'user',
+  [AuthEvents.mfaEnabled]: 'user',
+  [AuthEvents.mfaDisabled]: 'user',
+  [AuthEvents.mfaVerificationFailed]: 'user',
+  [AuthEvents.mfaRecoveryCodeUsed]: 'user',
+  [AuthEvents.oauthLinked]: 'user',
+  [AuthEvents.oauthUnlinked]: 'user',
 };
 
 /** Payload keys never copied into the audit trail. */

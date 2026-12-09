@@ -11,6 +11,12 @@ export const AuthEvents = {
   emailVerified: 'auth.email-verified',
   sessionsRevoked: 'auth.sessions-revoked',
   refreshTokenReused: 'auth.refresh-token-reused',
+  mfaEnabled: 'auth.mfa-enabled',
+  mfaDisabled: 'auth.mfa-disabled',
+  mfaVerificationFailed: 'auth.mfa-verification-failed',
+  mfaRecoveryCodeUsed: 'auth.mfa-recovery-code-used',
+  oauthLinked: 'auth.oauth-linked',
+  oauthUnlinked: 'auth.oauth-unlinked',
 } as const;
 
 export interface LoginSucceededPayload {
@@ -72,4 +78,39 @@ export interface SessionsRevokedPayload {
 export interface RefreshTokenReusedPayload {
   userId: string;
   sessionId: string;
+}
+
+export interface MfaEnabledPayload {
+  userId: string;
+}
+
+export interface MfaDisabledPayload {
+  userId: string;
+  /** `admin`: reset by an administrator (actor in the event metadata). */
+  by: 'self' | 'admin';
+}
+
+export interface MfaVerificationFailedPayload {
+  userId: string;
+  attempts: number;
+  /** The sign-in was abandoned after too many wrong codes. */
+  exhausted: boolean;
+}
+
+export interface MfaRecoveryCodeUsedPayload {
+  userId: string;
+  remaining: number;
+}
+
+export interface OAuthLinkedPayload {
+  userId: string;
+  provider: string;
+  email: string;
+  /** A password set before the email was verified was removed (account claim). */
+  unverifiedPasswordRemoved: boolean;
+}
+
+export interface OAuthUnlinkedPayload {
+  userId: string;
+  provider: string;
 }

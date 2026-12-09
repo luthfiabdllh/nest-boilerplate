@@ -142,6 +142,19 @@ export class Credential extends AggregateRoot {
     this.props = { ...this.props, passwordHash };
   }
 
+  /**
+   * A provider proved who owns the email (OAuth with a verified email). A
+   * password set while the email was still unverified may belong to someone
+   * else who registered first: drop it. Returns true when it was dropped.
+   */
+  claimByVerifiedEmailOwner(now: Date = new Date()): boolean {
+    if (this.isEmailVerified) return false;
+    const dropped = this.props.passwordHash !== null;
+    this.props = { ...this.props, passwordHash: null, failedLoginCount: 0, lockedUntil: null };
+    this.markEmailVerified(now);
+    return dropped;
+  }
+
   markEmailVerified(now: Date = new Date()): void {
     if (this.props.emailVerifiedAt) return;
     this.props = { ...this.props, emailVerifiedAt: now };

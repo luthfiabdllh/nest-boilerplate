@@ -82,3 +82,110 @@ export class InvalidCurrentPasswordError extends DomainError {
     ]);
   }
 }
+
+// ─── Two-factor authentication ──────────────────────────────────────────────
+
+export class InvalidMfaChallengeError extends DomainError {
+  constructor() {
+    super(
+      'unauthorized',
+      ErrorCode.AUTH_MFA_CHALLENGE_INVALID,
+      'This sign-in has expired. Sign in again.',
+    );
+  }
+}
+
+export class InvalidMfaCodeError extends DomainError {
+  constructor(attemptsLeft?: number) {
+    super(
+      'validation',
+      ErrorCode.AUTH_MFA_CODE_INVALID,
+      'The code is incorrect.',
+      attemptsLeft === undefined ? undefined : { attemptsLeft },
+    );
+  }
+}
+
+export class MfaAlreadyEnabledError extends DomainError {
+  constructor() {
+    super(
+      'conflict',
+      ErrorCode.AUTH_MFA_ALREADY_ENABLED,
+      'Two-factor authentication is already on.',
+    );
+  }
+}
+
+export class MfaNotEnabledError extends DomainError {
+  constructor() {
+    super('conflict', ErrorCode.AUTH_MFA_NOT_ENABLED, 'Two-factor authentication is not on.');
+  }
+}
+
+export class MfaRequiredByRoleError extends DomainError {
+  constructor() {
+    super(
+      'forbidden',
+      ErrorCode.AUTH_MFA_REQUIRED_BY_ROLE,
+      'Your role requires two-factor authentication.',
+    );
+  }
+}
+
+// ─── OAuth ──────────────────────────────────────────────────────────────────
+
+export class OAuthProviderUnavailableError extends DomainError {
+  constructor(provider: string) {
+    super(
+      'not_found',
+      ErrorCode.AUTH_OAUTH_PROVIDER_UNAVAILABLE,
+      `Sign-in with ${provider} is not available.`,
+    );
+  }
+}
+
+export class OAuthRedirectNotAllowedError extends DomainError {
+  constructor() {
+    super(
+      'validation',
+      ErrorCode.AUTH_OAUTH_REDIRECT_NOT_ALLOWED,
+      'This redirect URI is not allowed (OAUTH_REDIRECT_URIS).',
+    );
+  }
+}
+
+export class OAuthFailedError extends DomainError {
+  constructor() {
+    super('unauthorized', ErrorCode.AUTH_OAUTH_FAILED, 'Sign-in with the provider failed.');
+  }
+}
+
+export class OAuthEmailNotVerifiedError extends DomainError {
+  constructor() {
+    super(
+      'forbidden',
+      ErrorCode.AUTH_OAUTH_EMAIL_NOT_VERIFIED,
+      'Your email address is not verified with this provider.',
+    );
+  }
+}
+
+export class OAuthNoAccountError extends DomainError {
+  constructor() {
+    super(
+      'forbidden',
+      ErrorCode.AUTH_OAUTH_NO_ACCOUNT,
+      'No account exists for this email, and sign-up is not open.',
+    );
+  }
+}
+
+export class LastSignInMethodError extends DomainError {
+  constructor() {
+    super(
+      'conflict',
+      ErrorCode.AUTH_OAUTH_LAST_SIGN_IN_METHOD,
+      'Set a password before unlinking your last sign-in method.',
+    );
+  }
+}

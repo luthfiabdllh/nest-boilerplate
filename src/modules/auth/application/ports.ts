@@ -29,6 +29,39 @@ export interface PublicKeySet {
   readonly jwks: { keys: Record<string, unknown>[] };
 }
 
+/** TOTP (RFC 6238) — otpauth adapter in infrastructure. */
+export interface TotpService {
+  /** A new random secret, base32. */
+  generateSecret(): string;
+  /** `otpauth://` URI for authenticator apps (render it as a QR code). */
+  keyUri(secret: string, accountName: string): string;
+  /** The time step of a valid code (±1 step of clock drift), or null. */
+  verify(secret: string, code: string, now?: Date): number | null;
+}
+
+export interface OAuthProfile {
+  /** Stable id of the user at the provider (`sub`). */
+  subject: string;
+  email: string;
+  emailVerified: boolean;
+  name: string | null;
+}
+
+/** An external identity provider (Google adapter in infrastructure). */
+export interface OAuthProvider {
+  readonly name: string;
+  readonly enabled: boolean;
+  /** Public client id the frontend needs to build the authorize URL. */
+  readonly clientId: string;
+  /** Exchanges an authorization code (PKCE) for the verified user profile. */
+  exchange(input: {
+    code: string;
+    codeVerifier: string;
+    redirectUri: string;
+    nonce?: string;
+  }): Promise<OAuthProfile>;
+}
+
 export type RegistrationMode = 'open' | 'invite' | 'closed';
 
 /** Module settings, provided from configuration in `auth.module.ts`. */
@@ -40,12 +73,21 @@ export interface AuthSettings {
   lockout: { maxAttempts: number; lockoutMinutes: number };
   passwordResetTtlMinutes: number;
   emailVerificationTtlMinutes: number;
+  mfa: {
+    issuer: string;
+    requiredRoles: readonly string[];
+    trustedDeviceDays: number;
+    challengeTtlMinutes: number;
+  };
+  oauthRedirectUris: readonly string[];
 }
 
 export const PASSWORD_HASHER = Symbol('PasswordHasher');
 export const ACCESS_TOKEN_ISSUER = Symbol('AccessTokenIssuer');
 export const AUTH_SETTINGS = Symbol('AuthSettings');
 export const PUBLIC_KEY_SET = Symbol('PublicKeySet');
+export const TOTP_SERVICE = Symbol('TotpService');
+export const OAUTH_PROVIDERS = Symbol('OAuthProviders');
 
 /** What a successful sign-in or refresh returns (same shape next-boilerplate expects). */
 export interface AuthTokens {

@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../config/app-config.js';
 import { AuthenticationGuard } from './authentication.guard.js';
+import { FieldEncryption } from './field-encryption.js';
 import { PermissionGuard } from './permission.guard.js';
 
 /**
@@ -11,7 +12,10 @@ import { PermissionGuard } from './permission.guard.js';
  *                         behind a proxy set TRUST_PROXY=true)
  * 2. AuthenticationGuard  Bearer token required unless `@Public()`
  * 3. PermissionGuard      `@RequirePermissions(...)`
+ *
+ * Also provides FieldEncryption (AES-256-GCM for secrets stored in the database).
  */
+@Global()
 @Module({
   imports: [
     ThrottlerModule.forRootAsync({
@@ -31,6 +35,8 @@ import { PermissionGuard } from './permission.guard.js';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthenticationGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
+    FieldEncryption,
   ],
+  exports: [FieldEncryption],
 })
 export class SecurityModule {}

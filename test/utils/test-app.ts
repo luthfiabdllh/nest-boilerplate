@@ -15,11 +15,21 @@ import { FakeAccessTokenVerifier } from './fake-access-tokens.js';
  */
 export async function createTestApp(
   extra: Pick<ModuleMetadata, 'controllers' | 'providers'> = {},
-  { realAuth = false }: { realAuth?: boolean } = {},
+  {
+    realAuth = false,
+    overrides = [],
+  }: {
+    realAuth?: boolean;
+    /** Replace providers anywhere in the app (e.g. external API adapters). */
+    overrides?: { provide: unknown; useValue: unknown }[];
+  } = {},
 ): Promise<NestFastifyApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule], ...extra });
   if (!realAuth) {
     builder = builder.overrideProvider(ACCESS_TOKEN_VERIFIER).useClass(FakeAccessTokenVerifier);
+  }
+  for (const { provide, useValue } of overrides) {
+    builder = builder.overrideProvider(provide).useValue(useValue);
   }
   const moduleRef = await builder.compile();
 

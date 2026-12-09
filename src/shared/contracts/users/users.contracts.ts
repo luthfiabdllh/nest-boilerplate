@@ -70,6 +70,17 @@ export class AcceptInvitationCommand extends Command<UserDto> {
 }
 
 /**
+ * Accepts the open invitation of an email without its token — for sign-ins
+ * where the email is already proven (OAuth with a verified email). Throws
+ * INVITATION_INVALID when there is no pending invitation.
+ */
+export class AcceptInvitationByEmailCommand extends Command<UserDto> {
+  constructor(public readonly input: { email: string; name: string }) {
+    super();
+  }
+}
+
+/**
  * Removes (soft-deletes) a user without an acting admin — e.g. to undo a
  * sign-up whose credential could not be created. No-op for unknown users.
  */

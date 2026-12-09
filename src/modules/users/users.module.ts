@@ -6,6 +6,7 @@ import {
   DeleteUserHandler,
 } from './application/commands/delete-user.command.js';
 import {
+  AcceptInvitationByEmailHandler,
   AcceptInvitationHandler,
   CreateInvitationHandler,
   RevokeInvitationHandler,
@@ -45,6 +46,7 @@ import { UsersController } from './presentation/users.controller.js';
     CreateInvitationHandler,
     RevokeInvitationHandler,
     AcceptInvitationHandler,
+    AcceptInvitationByEmailHandler,
     // Queries
     ListUsersHandler,
     GetUserHandler,

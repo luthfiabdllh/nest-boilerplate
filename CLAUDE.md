@@ -67,6 +67,9 @@ Inside a module:
 - The `auth` module implements that port (`JwtAccessTokens`): RS256 JWT + an active-session check per request. Session revocation is the way to end access immediately — `RevokeUserSessionsCommand` (contract) after your own commit.
 - Auth flows that must persist state AND fail (wrong password → lockout counter, refresh reuse → revocation) do the write in a `@Transactional()` method and throw after it returns, so the write commits.
 - Cross-module sign-up (`users` creates the profile, `auth` the credential) compensates with `DeleteUserAccountCommand` when the second step fails.
+- Every sign-in path (password, OAuth, future providers) ends in `SignInFlow.afterFirstFactor()`, which applies 2FA / forced 2FA setup / trusted devices. Never start a session for a first factor directly.
+- Secrets stored in the database (2FA secrets) go through `FieldEncryption` (core); never store them in plain text. One-time tokens and codes are stored as hashes only.
+- OAuth providers implement `OAuthProvider` (application port) and are registered in `OAUTH_PROVIDERS`; tests replace `GoogleOAuthProvider` via `createTestApp(..., { overrides })`.
 - Rate limits: `@Throttle(...)` per route on public auth endpoints (per IP), on top of account lockout. e2e tests use `nextIp()` as `remoteAddress` so limits don't leak between tests.
 - Guards only protect HTTP routes. Command handlers that enforce business rules (e.g. "cannot delete yourself") receive the actor id in the command.
 

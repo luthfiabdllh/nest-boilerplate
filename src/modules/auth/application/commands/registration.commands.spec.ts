@@ -17,6 +17,8 @@ const settings = (registrationMode: RegistrationMode): AuthSettings => ({
   lockout: { maxAttempts: 5, lockoutMinutes: 15 },
   passwordResetTtlMinutes: 60,
   emailVerificationTtlMinutes: 60,
+  mfa: { issuer: 'App', requiredRoles: [], trustedDeviceDays: 30, challengeTtlMinutes: 10 },
+  oauthRedirectUris: [],
 });
 
 describe('RegisterHandler', () => {

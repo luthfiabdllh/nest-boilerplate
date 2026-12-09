@@ -11,6 +11,8 @@ import {
   type AuthEventPublisher,
   CREDENTIAL_REPOSITORY,
   type CredentialRepository,
+  MFA_REPOSITORY,
+  type MfaRepository,
   ONE_TIME_TOKEN_REPOSITORY,
   type OneTimeTokenRepository,
   SESSION_REPOSITORY,
@@ -119,7 +121,8 @@ export class ResetPasswordCommand extends Command<void> {
 
 /**
  * Sets the password from a reset or setup link. The link proves the email
- * address, so it is marked verified; every session is ended.
+ * address, so it is marked verified; every session and trusted device is
+ * ended. 2FA stays on: a stolen mailbox alone doesn't get past it.
  */
 @CommandHandler(ResetPasswordCommand)
 export class ResetPasswordHandler implements ICommandHandler<ResetPasswordCommand> {
@@ -127,6 +130,7 @@ export class ResetPasswordHandler implements ICommandHandler<ResetPasswordComman
     @Inject(CREDENTIAL_REPOSITORY) private readonly credentials: CredentialRepository,
     @Inject(ONE_TIME_TOKEN_REPOSITORY) private readonly tokens: OneTimeTokenRepository,
     @Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository,
+    @Inject(MFA_REPOSITORY) private readonly mfa: MfaRepository,
     @Inject(AUTH_EVENT_PUBLISHER) private readonly events: AuthEventPublisher,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
   ) {}
@@ -155,6 +159,7 @@ export class ResetPasswordHandler implements ICommandHandler<ResetPasswordComman
     await this.credentials.save(credential);
 
     await this.tokens.invalidate(record.userId, record.purpose, now);
+    await this.mfa.revokeTrustedDevices(record.userId, now);
     const revoked = await this.sessions.revokeAllForUser(record.userId, 'password_reset', now);
     if (revoked > 0) {
       await this.events.publish([sessionsRevokedEvent(record.userId, 'password_reset', revoked)]);
@@ -175,12 +180,13 @@ export class ChangePasswordCommand extends Command<void> {
   }
 }
 
-/** Keeps the current session; ends every other one. */
+/** Keeps the current session; ends every other one and forgets trusted devices. */
 @CommandHandler(ChangePasswordCommand)
 export class ChangePasswordHandler implements ICommandHandler<ChangePasswordCommand> {
   constructor(
     @Inject(CREDENTIAL_REPOSITORY) private readonly credentials: CredentialRepository,
     @Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository,
+    @Inject(MFA_REPOSITORY) private readonly mfa: MfaRepository,
     @Inject(AUTH_EVENT_PUBLISHER) private readonly events: AuthEventPublisher,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
   ) {}
@@ -206,6 +212,7 @@ export class ChangePasswordHandler implements ICommandHandler<ChangePasswordComm
     const now = new Date();
     credential.setPassword(passwordHash, 'change', now);
     await this.credentials.save(credential);
+    await this.mfa.revokeTrustedDevices(command.userId, now);
     const revoked = await this.sessions.revokeAllForUser(
       command.userId,
       'password_changed',

@@ -12,6 +12,8 @@ export type SessionRevocationReason =
   | 'user_deactivated'
   | 'user_deleted'
   | 'refresh_token_reuse'
+  /** A verified-email owner signed in with OAuth and took over an unverified account. */
+  | 'account_claimed'
   | 'admin';
 
 /**
