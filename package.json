@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.1",
-    "@fastify/static": "^10.1.12",
+    "@fastify/static": "^11.0.0",
     "@nestjs-cls/transactional": "^4.0.4",
     "@nestjs-cls/transactional-adapter-prisma": "^2.0.4",
     "@nestjs/common": "^12.6.3",
