@@ -16,7 +16,7 @@ Also, with `docker compose up -d postgres-test`:
 npm run test:int && npm run test:e2e
 ```
 
-Run `npm run build` when touching `main.ts`, `app.factory.ts`, `nest-cli.json` or `tsconfig*.json`.
+Run `npm run build` when touching `main.ts`, `instrumentation.ts`, `app.factory.ts`, `nest-cli.json` or `tsconfig*.json`, and `docker build .` when touching the `Dockerfile`, dependencies or `prisma/schema.prisma` generator settings.
 
 ## Runtime
 
@@ -48,7 +48,7 @@ Inside a module:
 
 ### Adding a module (e.g. `products`)
 
-`src/modules/users` is the reference module — copy its structure.
+Start with the generator: `npm run g:module -- product products` scaffolds every layer, wires `AppModule`, `rbac.ts`, `schema.prisma`, error codes and test cleanup; then `npm run db:migrate`. Extend from there. `src/modules/users` is the full reference module (invitations, cross-module contracts). The steps the generator follows:
 
 1. `prisma/schema.prisma`: add `"products"` to `datasource.schemas`, models with `@@schema("products")`, `@@map(...)`, `version`, `created_by`/`updated_by`, `deleted_at`. Create the migration (`npm run db:migrate`, or `prisma migrate diff ... --script` into a new folder) and add partial unique indexes as SQL (Prisma ignores them — no drift).
 2. `domain/`: aggregate extending `AggregateRoot` (records events with `createDomainEvent`), errors extending `DomainError`, repository port + symbol token.
@@ -82,6 +82,12 @@ Inside a module:
 - Never put secrets in events except where a consumer needs them (invitation token); the audit mapper redacts keys matching `token|password|secret|code`.
 - Security-critical reactions (revoking sessions) run synchronously via `CommandBus`, not via the outbox.
 - Emails: a React Email component + `Mailable` class in `src/modules/notifications/infrastructure/mail/`, sent with `Mailer.send(MailClass, { to, data })` from a consumer. Links point to the frontend (`APP_URL`).
+
+## Observability
+
+- `src/instrumentation.ts` starts OpenTelemetry and Sentry and is loaded with `node --import` (start:prod, Docker) — it must stay free of app imports. It is the one place allowed to read `process.env` directly.
+- HTTP and database calls are traced automatically. Wrap other work (consumers, jobs) in `withSpan()`; report unexpected errors with `reportError()` (both in `src/core/observability/tracing.ts`). Business metrics: register on `MetricsService.registry`.
+- Metrics are served on METRICS_PORT, never on the API port.
 
 ## Database
 

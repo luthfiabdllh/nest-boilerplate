@@ -1,0 +1,21 @@
+import type { {{pascalCase name}} } from '../domain/{{kebabCase name}}.entity.js';
+
+/** A {{lowerCase name}} as API clients see it. */
+export interface {{pascalCase name}}Dto {
+  id: string;
+  name: string;
+  /** Optimistic-locking version: send it back with updates. */
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function to{{pascalCase name}}Dto(entity: {{pascalCase name}}): {{pascalCase name}}Dto {
+  return {
+    id: entity.id,
+    name: entity.name,
+    version: entity.version,
+    createdAt: entity.createdAt.toISOString(),
+    updatedAt: entity.updatedAt.toISOString(),
+  };
+}

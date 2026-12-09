@@ -1,0 +1,57 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { RequestContext } from '@core/context/request-context.js';
+import type { PrismaTransactionalAdapter } from '@core/database/database.module.js';
+import { withoutDeleted } from '@core/database/soft-delete.js';
+import { OutboxEventPublisher } from '@core/outbox/outbox-event-publisher.js';
+import type { {{pascalCase name}} as {{pascalCase name}}Row } from '@generated/prisma/client.js';
+import { ConcurrencyError } from '@shared/domain/domain-error.js';
+import { {{pascalCase name}} } from '../domain/{{kebabCase name}}.entity.js';
+import type { {{pascalCase name}}Repository } from '../domain/{{kebabCase name}}.repository.js';
+
+/** Owns `{{snakeCase plural}}.{{snakeCase plural}}`. Soft-deleted rows are invisible; writes are version-checked. */
+@Injectable()
+export class Prisma{{pascalCase name}}Repository implements {{pascalCase name}}Repository {
+  constructor(
+    private readonly txHost: TransactionHost<PrismaTransactionalAdapter>,
+    private readonly events: OutboxEventPublisher,
+    private readonly context: RequestContext,
+  ) {}
+
+  async findById(id: string): Promise<{{pascalCase name}} | null> {
+    const row = await this.txHost.tx.{{camelCase name}}.findFirst({ where: withoutDeleted({ id }) });
+    return row ? to{{pascalCase name}}(row) : null;
+  }
+
+  async save(entity: {{pascalCase name}}): Promise<void> {
+    const actorId = this.context.actorId ?? null;
+    const data = {
+      name: entity.name,
+      updatedAt: entity.updatedAt,
+      deletedAt: entity.deletedAt,
+      updatedBy: actorId,
+    };
+    if (entity.version === 0) {
+      await this.txHost.tx.{{camelCase name}}.create({
+        data: { ...data, id: entity.id, createdAt: entity.createdAt, createdBy: actorId, version: 1 },
+      });
+      entity.markPersisted(1);
+    } else {
+      const { count } = await this.txHost.tx.{{camelCase name}}.updateMany({
+        where: withoutDeleted({ id: entity.id, version: entity.version }),
+        data: { ...data, version: { increment: 1 } },
+      });
+      if (count === 0) throw new ConcurrencyError('{{pascalCase name}}', entity.id);
+      entity.markPersisted(entity.version + 1);
+    }
+    await this.events.publish(entity.pullEvents());
+  }
+}
+
+export function to{{pascalCase name}}(row: {{pascalCase name}}Row): {{pascalCase name}} {
+  return {{pascalCase name}}.restore(
+    row.id,
+    { name: row.name, createdAt: row.createdAt, updatedAt: row.updatedAt, deletedAt: row.deletedAt },
+    row.version,
+  );
+}

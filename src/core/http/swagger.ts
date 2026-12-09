@@ -12,7 +12,7 @@ export const SWAGGER_PATH = 'docs';
  * Mounted only when SWAGGER_ENABLED (default: everywhere except production).
  * Guards do NOT protect these routes.
  */
-export function setupSwagger(app: INestApplication): void {
+export function createOpenApiDocument(app: INestApplication) {
   const config = new DocumentBuilder()
     .setOpenAPIVersion('3.1.0')
     .setTitle('API')
@@ -28,7 +28,11 @@ export function setupSwagger(app: INestApplication): void {
     ...document.components,
     schemas: { ...document.components?.schemas, ...namedSchemas },
   };
-  SwaggerModule.setup(SWAGGER_PATH, app, document, {
+  return document;
+}
+
+export function setupSwagger(app: INestApplication): void {
+  SwaggerModule.setup(SWAGGER_PATH, app, createOpenApiDocument(app), {
     jsonDocumentUrl: `${SWAGGER_PATH}-json`,
   });
 }

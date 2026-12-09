@@ -1,0 +1,14 @@
+import type { {{pascalCase name}} } from './{{kebabCase name}}.entity.js';
+
+/**
+ * Write-side persistence port. Implementations never return soft-deleted
+ * rows, persist with optimistic locking (`version`) and publish the
+ * aggregate's pending events in the same transaction.
+ */
+export interface {{pascalCase name}}Repository {
+  findById(id: string): Promise<{{pascalCase name}} | null>;
+  /** Insert (version 0) or update; throws ConcurrencyError when the version is stale. */
+  save(entity: {{pascalCase name}}): Promise<void>;
+}
+
+export const {{constantCase name}}_REPOSITORY = Symbol('{{pascalCase name}}Repository');

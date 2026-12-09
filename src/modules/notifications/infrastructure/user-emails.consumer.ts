@@ -21,7 +21,7 @@ export class UserEmailsConsumer {
     ctx: OutboxHandlerContext,
   ): Promise<void> {
     const { email, token, role, expiresAt } = event.payload;
-    await sendFromOutbox(() =>
+    await sendFromOutbox(ctx, () =>
       this.mailer.send(InvitationMail, {
         to: email,
         data: { token, role, expiresAt },

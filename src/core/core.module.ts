@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module.js';
 import { HttpModule } from './http/http.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { ObservabilityModule } from './observability/observability.module.js';
 import { OutboxModule } from './outbox/outbox.module.js';
 import { SecurityModule } from './security/security.module.js';
 
@@ -24,6 +25,7 @@ import { SecurityModule } from './security/security.module.js';
     CqrsModule.forRoot(),
     ScheduleModule.forRoot(),
     OutboxModule,
+    ObservabilityModule,
     MailModule,
     HttpModule,
     SecurityModule,

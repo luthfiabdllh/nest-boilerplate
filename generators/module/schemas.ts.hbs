@@ -1,0 +1,35 @@
+import * as z from 'zod';
+import { offsetPaginationSchema, sortOrderSchema } from '@shared/application/pagination.js';
+
+/** HTTP contract of the {{kebabCase plural}} API. */
+
+export const {{camelCase name}}IdParamSchema = z.uuid({ error: 'Invalid id.' });
+
+export const {{camelCase name}}Schema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    version: z.number().int().describe('Send it back with updates (optimistic locking).'),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: '{{pascalCase name}}' });
+
+export const list{{pascalCase plural}}QuerySchema = offsetPaginationSchema.extend({
+  search: z.string().trim().max(100).optional(),
+  sortBy: z.enum(['name', 'createdAt']).default('createdAt'),
+  sortOrder: sortOrderSchema,
+});
+export type List{{pascalCase plural}}QueryDto = z.infer<typeof list{{pascalCase plural}}QuerySchema>;
+
+export const create{{pascalCase name}}BodySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+});
+export type Create{{pascalCase name}}Body = z.infer<typeof create{{pascalCase name}}BodySchema>;
+
+export const update{{pascalCase name}}BodySchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  // Optional in the schema so a missing version answers 428, not 422.
+  version: z.number().int().positive().optional(),
+});
+export type Update{{pascalCase name}}Body = z.infer<typeof update{{pascalCase name}}BodySchema>;

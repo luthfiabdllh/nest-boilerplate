@@ -1,0 +1,24 @@
+/**
+ * Outbox topics published by the `{{kebabCase plural}}` module, with their payloads.
+ * Plain data: other modules (and, after an extraction, other services)
+ * consume them. Add fields, never rename or remove them.
+ */
+export const {{pascalCase name}}Events = {
+  created: '{{kebabCase plural}}.{{kebabCase name}}-created',
+  renamed: '{{kebabCase plural}}.{{kebabCase name}}-renamed',
+  deleted: '{{kebabCase plural}}.{{kebabCase name}}-deleted',
+} as const;
+
+export interface {{pascalCase name}}CreatedPayload {
+  {{camelCase name}}Id: string;
+  name: string;
+}
+
+export interface {{pascalCase name}}RenamedPayload {
+  {{camelCase name}}Id: string;
+  name: { from: string; to: string };
+}
+
+export interface {{pascalCase name}}DeletedPayload {
+  {{camelCase name}}Id: string;
+}

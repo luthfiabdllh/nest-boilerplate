@@ -3,6 +3,7 @@ import type { OutboxHandlerContext } from '@nestjs/outbox';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { ClsService } from 'nestjs-cls';
 import type { PrismaTransactionalAdapter } from '../database/database.module.js';
+import { withSpan } from '../observability/tracing.js';
 
 /**
  * Exactly-once database effects for outbox consumers.
@@ -31,8 +32,20 @@ export class OutboxConsumerTransaction {
   ) {}
 
   processOnce<T>(ctx: OutboxHandlerContext, work: () => Promise<T>): Promise<unknown> {
-    return this.cls.run(() =>
-      this.txHost.withTransaction(async () => ctx.processInTransaction(this.txHost.tx, work)),
+    return withSpan(`outbox ${ctx.consumer}`, outboxSpanAttributes(ctx), () =>
+      this.cls.run(() =>
+        this.txHost.withTransaction(async () => ctx.processInTransaction(this.txHost.tx, work)),
+      ),
     );
   }
+}
+
+/** Span attributes describing an outbox delivery. */
+export function outboxSpanAttributes(ctx: OutboxHandlerContext) {
+  return {
+    'outbox.consumer': ctx.consumer,
+    'outbox.topic': ctx.message.topic,
+    'outbox.message_id': ctx.message.id,
+    'outbox.attempt': ctx.attempt,
+  };
 }

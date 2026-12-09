@@ -1,0 +1,42 @@
+import { Inject } from '@nestjs/common';
+import { type IQueryHandler, Query, QueryHandler } from '@nestjs/cqrs';
+import type { Paginated } from '@shared/application/pagination.js';
+import { {{pascalCase name}}NotFoundError } from '../../domain/{{kebabCase name}}.errors.js';
+import type { {{pascalCase name}}Dto } from '../{{kebabCase name}}-dto.js';
+import {
+  {{constantCase plural}}_READ_MODEL,
+  type {{pascalCase name}}ListCriteria,
+  type {{pascalCase plural}}ReadModel,
+} from '../ports/{{kebabCase plural}}-read-model.js';
+
+export class List{{pascalCase plural}}Query extends Query<Paginated<{{pascalCase name}}Dto>> {
+  constructor(public readonly criteria: {{pascalCase name}}ListCriteria) {
+    super();
+  }
+}
+
+@QueryHandler(List{{pascalCase plural}}Query)
+export class List{{pascalCase plural}}Handler implements IQueryHandler<List{{pascalCase plural}}Query> {
+  constructor(@Inject({{constantCase plural}}_READ_MODEL) private readonly readModel: {{pascalCase plural}}ReadModel) {}
+
+  execute({ criteria }: List{{pascalCase plural}}Query): Promise<Paginated<{{pascalCase name}}Dto>> {
+    return this.readModel.list(criteria);
+  }
+}
+
+export class Get{{pascalCase name}}Query extends Query<{{pascalCase name}}Dto> {
+  constructor(public readonly id: string) {
+    super();
+  }
+}
+
+@QueryHandler(Get{{pascalCase name}}Query)
+export class Get{{pascalCase name}}Handler implements IQueryHandler<Get{{pascalCase name}}Query> {
+  constructor(@Inject({{constantCase plural}}_READ_MODEL) private readonly readModel: {{pascalCase plural}}ReadModel) {}
+
+  async execute({ id }: Get{{pascalCase name}}Query): Promise<{{pascalCase name}}Dto> {
+    const dto = await this.readModel.findById(id);
+    if (!dto) throw new {{pascalCase name}}NotFoundError(id);
+    return dto;
+  }
+}

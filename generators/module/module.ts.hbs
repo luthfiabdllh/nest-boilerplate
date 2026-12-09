@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import {
+  Create{{pascalCase name}}Handler,
+  Delete{{pascalCase name}}Handler,
+  Update{{pascalCase name}}Handler,
+} from './application/commands/{{kebabCase name}}.commands.js';
+import { {{constantCase plural}}_READ_MODEL } from './application/ports/{{kebabCase plural}}-read-model.js';
+import { Get{{pascalCase name}}Handler, List{{pascalCase plural}}Handler } from './application/queries/{{kebabCase plural}}.queries.js';
+import { {{constantCase name}}_REPOSITORY } from './domain/{{kebabCase name}}.repository.js';
+import { Prisma{{pascalCase name}}Repository } from './infrastructure/prisma-{{kebabCase name}}.repository.js';
+import { Prisma{{pascalCase plural}}ReadModel } from './infrastructure/prisma-{{kebabCase plural}}.read-model.js';
+import { {{pascalCase plural}}Controller } from './presentation/{{kebabCase plural}}.controller.js';
+
+/**
+ * {{sentenceCase plural}} bounded context. Owns the `{{snakeCase plural}}` PostgreSQL schema.
+ * Events: `src/shared/contracts/{{kebabCase plural}}/`.
+ */
+@Module({
+  controllers: [{{pascalCase plural}}Controller],
+  providers: [
+    // Commands
+    Create{{pascalCase name}}Handler,
+    Update{{pascalCase name}}Handler,
+    Delete{{pascalCase name}}Handler,
+    // Queries
+    List{{pascalCase plural}}Handler,
+    Get{{pascalCase name}}Handler,
+    // Adapters
+    { provide: {{constantCase name}}_REPOSITORY, useClass: Prisma{{pascalCase name}}Repository },
+    { provide: {{constantCase plural}}_READ_MODEL, useClass: Prisma{{pascalCase plural}}ReadModel },
+  ],
+})
+export class {{pascalCase plural}}Module {}

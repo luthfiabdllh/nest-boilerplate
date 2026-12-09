@@ -93,6 +93,18 @@ export const envSchema = z
     /** Redirect URIs the frontend may use (must also be registered at Google). */
     OAUTH_REDIRECT_URIS: commaList.optional(),
 
+    // Observability. Tracing starts in `src/instrumentation.ts` (loaded with
+    // `node --import`) and reads these with the standard OTEL_* variables.
+    /** OTLP/HTTP collector, e.g. http://localhost:4318 (Jaeger, Tempo, Grafana Cloud). Unset: tracing off. */
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+    OTEL_SERVICE_NAME: z.string().min(1).default('nest-boilerplate'),
+    /** Prometheus metrics on a separate, internal port. 0 disables it. */
+    METRICS_PORT: z.coerce.number().int().min(0).max(65_535).default(9464),
+    /** Error tracking (Sentry). Unset: off. */
+    SENTRY_DSN: z.url().optional(),
+    /** Release name reported to Sentry and traces (CI sets the version). */
+    APP_VERSION: z.string().default('dev'),
+
     // `npm run db:seed`
     SEED_ADMIN_EMAIL: z.email().optional(),
     SEED_ADMIN_PASSWORD: z.string().min(8).optional(),

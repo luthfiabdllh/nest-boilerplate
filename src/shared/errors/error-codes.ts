@@ -70,6 +70,8 @@ export const ErrorCode = {
   /** Unlinking would leave the account without any way to sign in. */
   AUTH_OAUTH_LAST_SIGN_IN_METHOD: 'AUTH_OAUTH_LAST_SIGN_IN_METHOD',
 
+  // generator:error-codes
+
   // ── audit ──────────────────────────────────────────────────────────────────
   AUDIT_INVALID_CURSOR: 'AUDIT_INVALID_CURSOR',
 } as const;

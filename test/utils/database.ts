@@ -18,6 +18,7 @@ const TABLES = [
   'auth.trusted_devices',
   'auth.oauth_accounts',
   'audit.audit_logs',
+  // generator:tables
   'nest_outbox.messages',
   'nest_outbox.dead_letters',
   'nest_outbox.inbox',

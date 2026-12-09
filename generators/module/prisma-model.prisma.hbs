@@ -1,0 +1,17 @@
+
+// ─── {{snakeCase plural}} ──────────────────────────────────────────────────────
+
+model {{pascalCase name}} {
+  id        String    @id @db.Uuid
+  name      String
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("{{snakeCase plural}}")
+  @@schema("{{snakeCase plural}}")
+}

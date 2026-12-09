@@ -1,0 +1,18 @@
+import type { Paginated } from '@shared/application/pagination.js';
+import type { {{pascalCase name}}Dto } from '../{{kebabCase name}}-dto.js';
+
+export interface {{pascalCase name}}ListCriteria {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy: 'name' | 'createdAt';
+  sortOrder: 'asc' | 'desc';
+}
+
+/** Read side (CQRS): DTOs straight from the database. Never returns soft-deleted rows. */
+export interface {{pascalCase plural}}ReadModel {
+  list(criteria: {{pascalCase name}}ListCriteria): Promise<Paginated<{{pascalCase name}}Dto>>;
+  findById(id: string): Promise<{{pascalCase name}}Dto | null>;
+}
+
+export const {{constantCase plural}}_READ_MODEL = Symbol('{{pascalCase plural}}ReadModel');

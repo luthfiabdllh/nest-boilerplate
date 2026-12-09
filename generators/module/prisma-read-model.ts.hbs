@@ -1,0 +1,42 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import type { PrismaTransactionalAdapter } from '@core/database/database.module.js';
+import { withoutDeleted } from '@core/database/soft-delete.js';
+import type { Prisma } from '@generated/prisma/client.js';
+import { Paginated, toSkipTake } from '@shared/application/pagination.js';
+import { type {{pascalCase name}}Dto, to{{pascalCase name}}Dto } from '../application/{{kebabCase name}}-dto.js';
+import type {
+  {{pascalCase name}}ListCriteria,
+  {{pascalCase plural}}ReadModel,
+} from '../application/ports/{{kebabCase plural}}-read-model.js';
+import { to{{pascalCase name}} } from './prisma-{{kebabCase name}}.repository.js';
+
+@Injectable()
+export class Prisma{{pascalCase plural}}ReadModel implements {{pascalCase plural}}ReadModel {
+  constructor(private readonly txHost: TransactionHost<PrismaTransactionalAdapter>) {}
+
+  async list(criteria: {{pascalCase name}}ListCriteria): Promise<Paginated<{{pascalCase name}}Dto>> {
+    const search = criteria.search?.trim();
+    const where = withoutDeleted<Prisma.{{pascalCase name}}WhereInput>(
+      search ? { name: { contains: search, mode: 'insensitive' } } : {},
+    );
+    const [total, rows] = await Promise.all([
+      this.txHost.tx.{{camelCase name}}.count({ where }),
+      this.txHost.tx.{{camelCase name}}.findMany({
+        where,
+        orderBy: [{ [criteria.sortBy]: criteria.sortOrder }, { id: criteria.sortOrder }],
+        ...toSkipTake(criteria),
+      }),
+    ]);
+    return Paginated.of(
+      rows.map((row) => to{{pascalCase name}}Dto(to{{pascalCase name}}(row))),
+      total,
+      criteria,
+    );
+  }
+
+  async findById(id: string): Promise<{{pascalCase name}}Dto | null> {
+    const row = await this.txHost.tx.{{camelCase name}}.findFirst({ where: withoutDeleted({ id }) });
+    return row ? to{{pascalCase name}}Dto(to{{pascalCase name}}(row)) : null;
+  }
+}

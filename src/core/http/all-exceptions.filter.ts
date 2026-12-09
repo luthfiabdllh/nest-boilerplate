@@ -13,6 +13,7 @@ import { Prisma } from '@generated/prisma/client.js';
 import { DomainError, type DomainErrorKind } from '@shared/domain/domain-error.js';
 import { ErrorCode } from '@shared/errors/error-codes.js';
 import { RequestContext } from '../context/request-context.js';
+import { reportError } from '../observability/tracing.js';
 import type { ApiErrorPayload, ApiResponse } from './api-response.js';
 
 const STATUS_BY_KIND: Record<DomainErrorKind, number> = {
@@ -70,6 +71,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { status, error } = mapException(exception);
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      reportError(exception, { requestId: this.requestContext.requestId });
     }
 
     const body: ApiResponse<never> = {

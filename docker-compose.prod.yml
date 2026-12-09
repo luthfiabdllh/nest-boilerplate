@@ -1,0 +1,54 @@
+# Example production stack for a single host (VPS, Coolify, Dokploy, ...).
+#
+#   cp .env.example .env.production   # fill in real secrets (npm run keys:generate)
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Order: postgres healthy → migrate (runs once, exits) → api.
+# With a managed database (RDS, Cloud SQL, Neon, ...), remove `postgres` and
+# point DATABASE_URL at it.
+name: nest-boilerplate-prod
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    env_file: .env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build:
+      context: .
+      target: runtime
+    # Or a published image: ghcr.io/<owner>/<repo>:<version>
+    env_file: .env.production
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - '4000:4000'
+    # 9464 (metrics) is deliberately not published: scrape it from the
+    # internal network (e.g. a Prometheus container on this compose network).
+    stop_grace_period: 30s
+
+volumes:
+  postgres-data:

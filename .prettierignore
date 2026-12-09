@@ -4,3 +4,6 @@ node_modules
 src/generated
 prisma/migrations
 package-lock.json
+generators
+CHANGELOG.md
+openapi.json

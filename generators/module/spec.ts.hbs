@@ -1,0 +1,88 @@
+import { ConcurrencyError } from '@shared/domain/domain-error.js';
+import type { DomainEvent } from '@shared/domain/domain-event.js';
+import { {{pascalCase name}}Events } from '@shared/contracts/{{kebabCase plural}}/{{kebabCase plural}}.events.js';
+import { {{pascalCase name}} } from '../domain/{{kebabCase name}}.entity.js';
+import { {{pascalCase name}}NotFoundError } from '../domain/{{kebabCase name}}.errors.js';
+import type { {{pascalCase name}}Repository } from '../domain/{{kebabCase name}}.repository.js';
+import {
+  Create{{pascalCase name}}Command,
+  Create{{pascalCase name}}Handler,
+  Delete{{pascalCase name}}Command,
+  Delete{{pascalCase name}}Handler,
+  Update{{pascalCase name}}Command,
+  Update{{pascalCase name}}Handler,
+} from './commands/{{kebabCase name}}.commands.js';
+
+/** In-memory repository with the same contract as the Prisma one. */
+class InMemory{{pascalCase name}}Repository implements {{pascalCase name}}Repository {
+  readonly published: DomainEvent[] = [];
+  private readonly rows = new Map<string, {{pascalCase name}}>();
+
+  async findById(id: string) {
+    const row = this.rows.get(id);
+    return row && !row.isDeleted ? this.clone(row) : null;
+  }
+
+  async save(entity: {{pascalCase name}}) {
+    const stored = this.rows.get(entity.id);
+    if (entity.version !== 0 && stored?.version !== entity.version) {
+      throw new ConcurrencyError('{{pascalCase name}}', entity.id);
+    }
+    entity.markPersisted(entity.version + 1);
+    this.published.push(...entity.pullEvents());
+    this.rows.set(entity.id, this.clone(entity));
+  }
+
+  private clone(entity: {{pascalCase name}}) {
+    return {{pascalCase name}}.restore(
+      entity.id,
+      {
+        name: entity.name,
+        createdAt: entity.createdAt,
+        updatedAt: entity.updatedAt,
+        deletedAt: entity.deletedAt,
+      },
+      entity.version,
+    );
+  }
+}
+
+describe('{{kebabCase plural}} command handlers', () => {
+  let repository: InMemory{{pascalCase name}}Repository;
+
+  beforeEach(() => {
+    repository = new InMemory{{pascalCase name}}Repository();
+  });
+
+  it('creates, renames with a version check, and soft-deletes', async () => {
+    const created = await new Create{{pascalCase name}}Handler(repository).execute(
+      new Create{{pascalCase name}}Command({ name: ' First ' }),
+    );
+    expect(created).toMatchObject({ name: 'First', version: 1 });
+
+    const update = new Update{{pascalCase name}}Handler(repository);
+    const renamed = await update.execute(
+      new Update{{pascalCase name}}Command(created.id, { name: 'Second', version: 1 }),
+    );
+    expect(renamed.version).toBe(2);
+    await expect(
+      update.execute(new Update{{pascalCase name}}Command(created.id, { name: 'Third', version: 1 })),
+    ).rejects.toThrow(ConcurrencyError);
+
+    await new Delete{{pascalCase name}}Handler(repository).execute(new Delete{{pascalCase name}}Command(created.id));
+    expect(await repository.findById(created.id)).toBeNull();
+    expect(repository.published.map((e) => e.type)).toEqual([
+      {{pascalCase name}}Events.created,
+      {{pascalCase name}}Events.renamed,
+      {{pascalCase name}}Events.deleted,
+    ]);
+  });
+
+  it('reports unknown ids', async () => {
+    await expect(
+      new Delete{{pascalCase name}}Handler(repository).execute(
+        new Delete{{pascalCase name}}Command('01900000-0000-7000-8000-000000000000'),
+      ),
+    ).rejects.toThrow({{pascalCase name}}NotFoundError);
+  });
+});

@@ -1,0 +1,79 @@
+import { Inject } from '@nestjs/common';
+import { Command, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { Transactional } from '@nestjs-cls/transactional';
+import { ConcurrencyError } from '@shared/domain/domain-error.js';
+import { {{pascalCase name}} } from '../../domain/{{kebabCase name}}.entity.js';
+import { {{pascalCase name}}NotFoundError } from '../../domain/{{kebabCase name}}.errors.js';
+import {
+  {{constantCase name}}_REPOSITORY,
+  type {{pascalCase name}}Repository,
+} from '../../domain/{{kebabCase name}}.repository.js';
+import { type {{pascalCase name}}Dto, to{{pascalCase name}}Dto } from '../{{kebabCase name}}-dto.js';
+
+// ─── Create ─────────────────────────────────────────────────────────────────
+
+export class Create{{pascalCase name}}Command extends Command<{{pascalCase name}}Dto> {
+  constructor(public readonly input: { name: string }) {
+    super();
+  }
+}
+
+@CommandHandler(Create{{pascalCase name}}Command)
+export class Create{{pascalCase name}}Handler implements ICommandHandler<Create{{pascalCase name}}Command> {
+  constructor(@Inject({{constantCase name}}_REPOSITORY) private readonly repository: {{pascalCase name}}Repository) {}
+
+  @Transactional()
+  async execute({ input }: Create{{pascalCase name}}Command): Promise<{{pascalCase name}}Dto> {
+    const entity = {{pascalCase name}}.create(input);
+    await this.repository.save(entity);
+    return to{{pascalCase name}}Dto(entity);
+  }
+}
+
+// ─── Update ─────────────────────────────────────────────────────────────────
+
+export class Update{{pascalCase name}}Command extends Command<{{pascalCase name}}Dto> {
+  constructor(
+    public readonly id: string,
+    public readonly changes: { name?: string; version: number },
+  ) {
+    super();
+  }
+}
+
+@CommandHandler(Update{{pascalCase name}}Command)
+export class Update{{pascalCase name}}Handler implements ICommandHandler<Update{{pascalCase name}}Command> {
+  constructor(@Inject({{constantCase name}}_REPOSITORY) private readonly repository: {{pascalCase name}}Repository) {}
+
+  @Transactional()
+  async execute({ id, changes }: Update{{pascalCase name}}Command): Promise<{{pascalCase name}}Dto> {
+    const entity = await this.repository.findById(id);
+    if (!entity) throw new {{pascalCase name}}NotFoundError(id);
+    if (entity.version !== changes.version) throw new ConcurrencyError('{{pascalCase name}}', id);
+
+    if (changes.name !== undefined) entity.rename(changes.name);
+    if (entity.domainEvents.length > 0) await this.repository.save(entity);
+    return to{{pascalCase name}}Dto(entity);
+  }
+}
+
+// ─── Delete ─────────────────────────────────────────────────────────────────
+
+export class Delete{{pascalCase name}}Command extends Command<void> {
+  constructor(public readonly id: string) {
+    super();
+  }
+}
+
+@CommandHandler(Delete{{pascalCase name}}Command)
+export class Delete{{pascalCase name}}Handler implements ICommandHandler<Delete{{pascalCase name}}Command> {
+  constructor(@Inject({{constantCase name}}_REPOSITORY) private readonly repository: {{pascalCase name}}Repository) {}
+
+  @Transactional()
+  async execute({ id }: Delete{{pascalCase name}}Command): Promise<void> {
+    const entity = await this.repository.findById(id);
+    if (!entity) throw new {{pascalCase name}}NotFoundError(id);
+    entity.delete();
+    await this.repository.save(entity);
+  }
+}

@@ -1,0 +1,20 @@
+import { DomainError } from '@shared/domain/domain-error.js';
+import { ErrorCode } from '@shared/errors/error-codes.js';
+
+export class {{pascalCase name}}NotFoundError extends DomainError {
+  constructor(id: string) {
+    super('not_found', ErrorCode.{{constantCase name}}_NOT_FOUND, `{{sentenceCase name}} ${id} not found`);
+  }
+}
+
+export class {{pascalCase name}}DeletedError extends DomainError {
+  constructor(id: string) {
+    super('conflict', ErrorCode.CONFLICT, `{{sentenceCase name}} ${id} has been deleted.`);
+  }
+}
+
+export class Invalid{{pascalCase name}}NameError extends DomainError {
+  constructor() {
+    super('validation', ErrorCode.VALIDATION_FAILED, 'Name must be between 1 and 200 characters.');
+  }
+}

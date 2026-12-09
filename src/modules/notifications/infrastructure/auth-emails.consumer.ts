@@ -31,7 +31,7 @@ export class AuthEmailsConsumer {
       idempotencyKey: ctx.message.id,
       signal: ctx.signal,
     };
-    await sendFromOutbox(() =>
+    await sendFromOutbox(ctx, () =>
       purpose === 'password_setup'
         ? this.mailer.send(PasswordSetupMail, options)
         : this.mailer.send(PasswordResetMail, options),
@@ -44,7 +44,7 @@ export class AuthEmailsConsumer {
     ctx: OutboxHandlerContext,
   ): Promise<void> {
     const { email, name, token, expiresAt } = event.payload;
-    await sendFromOutbox(() =>
+    await sendFromOutbox(ctx, () =>
       this.mailer.send(EmailVerificationMail, {
         to: email,
         data: { name, token, expiresAt },

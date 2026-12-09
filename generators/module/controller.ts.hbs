@@ -1,0 +1,91 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiEnvelope } from '@core/http/api-docs.js';
+import { RequirePermissions } from '@core/security/decorators.js';
+import type { Paginated } from '@shared/application/pagination.js';
+import { VersionRequiredError } from '@shared/domain/domain-error.js';
+import {
+  Create{{pascalCase name}}Command,
+  Delete{{pascalCase name}}Command,
+  Update{{pascalCase name}}Command,
+} from '../application/commands/{{kebabCase name}}.commands.js';
+import { Get{{pascalCase name}}Query, List{{pascalCase plural}}Query } from '../application/queries/{{kebabCase plural}}.queries.js';
+import type { {{pascalCase name}}Dto } from '../application/{{kebabCase name}}-dto.js';
+import {
+  type Create{{pascalCase name}}Body,
+  create{{pascalCase name}}BodySchema,
+  {{camelCase name}}IdParamSchema,
+  {{camelCase name}}Schema,
+  type List{{pascalCase plural}}QueryDto,
+  list{{pascalCase plural}}QuerySchema,
+  type Update{{pascalCase name}}Body,
+  update{{pascalCase name}}BodySchema,
+} from './{{kebabCase plural}}.schemas.js';
+
+@ApiTags('{{kebabCase plural}}')
+@Controller('{{kebabCase plural}}')
+export class {{pascalCase plural}}Controller {
+  constructor(
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
+  ) {}
+
+  @Get()
+  @RequirePermissions('{{kebabCase plural}}:read')
+  @ApiOperation({ summary: 'List {{lowerCase plural}}' })
+  @ApiEnvelope({{camelCase name}}Schema, { list: 'offset' })
+  list(
+    @Query({ schema: list{{pascalCase plural}}QuerySchema }) query: List{{pascalCase plural}}QueryDto,
+  ): Promise<Paginated<{{pascalCase name}}Dto>> {
+    return this.queryBus.execute(new List{{pascalCase plural}}Query({ ...query, search: query.search || undefined }));
+  }
+
+  @Get(':id')
+  @RequirePermissions('{{kebabCase plural}}:read')
+  @ApiOperation({ summary: 'Get a {{lowerCase name}}' })
+  @ApiEnvelope({{camelCase name}}Schema)
+  get(@Param('id', { schema: {{camelCase name}}IdParamSchema }) id: string): Promise<{{pascalCase name}}Dto> {
+    return this.queryBus.execute(new Get{{pascalCase name}}Query(id));
+  }
+
+  @Post()
+  @RequirePermissions('{{kebabCase plural}}:create')
+  @ApiOperation({ summary: 'Create a {{lowerCase name}}' })
+  @ApiEnvelope({{camelCase name}}Schema, { status: HttpStatus.CREATED })
+  create(@Body({ schema: create{{pascalCase name}}BodySchema }) body: Create{{pascalCase name}}Body): Promise<{{pascalCase name}}Dto> {
+    return this.commandBus.execute(new Create{{pascalCase name}}Command(body));
+  }
+
+  @Patch(':id')
+  @RequirePermissions('{{kebabCase plural}}:update')
+  @ApiOperation({ summary: 'Update a {{lowerCase name}} (requires `version`)' })
+  @ApiEnvelope({{camelCase name}}Schema)
+  update(
+    @Param('id', { schema: {{camelCase name}}IdParamSchema }) id: string,
+    @Body({ schema: update{{pascalCase name}}BodySchema }) body: Update{{pascalCase name}}Body,
+  ): Promise<{{pascalCase name}}Dto> {
+    const { version, ...changes } = body;
+    if (version === undefined) throw new VersionRequiredError();
+    return this.commandBus.execute(new Update{{pascalCase name}}Command(id, { ...changes, version }));
+  }
+
+  @Delete(':id')
+  @RequirePermissions('{{kebabCase plural}}:delete')
+  @ApiOperation({ summary: 'Delete a {{lowerCase name}} (soft delete)' })
+  @ApiEnvelope(null)
+  async delete(@Param('id', { schema: {{camelCase name}}IdParamSchema }) id: string): Promise<null> {
+    await this.commandBus.execute(new Delete{{pascalCase name}}Command(id));
+    return null;
+  }
+}

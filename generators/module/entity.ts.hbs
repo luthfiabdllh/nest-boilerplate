@@ -1,0 +1,99 @@
+import {
+  type {{pascalCase name}}CreatedPayload,
+  type {{pascalCase name}}DeletedPayload,
+  {{pascalCase name}}Events,
+  type {{pascalCase name}}RenamedPayload,
+} from '@shared/contracts/{{kebabCase plural}}/{{kebabCase plural}}.events.js';
+import { AggregateRoot } from '@shared/domain/aggregate-root.js';
+import { createDomainEvent } from '@shared/domain/domain-event.js';
+import { newId } from '@shared/utils/id.js';
+import { {{pascalCase name}}DeletedError, Invalid{{pascalCase name}}NameError } from './{{kebabCase name}}.errors.js';
+
+export interface {{pascalCase name}}Props {
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}
+
+/** {{pascalCase name}} aggregate. Plain TypeScript: no Nest, no Prisma. */
+export class {{pascalCase name}} extends AggregateRoot {
+  private constructor(
+    id: string,
+    private props: {{pascalCase name}}Props,
+    version: number,
+  ) {
+    super(id, version);
+  }
+
+  static create(input: { name: string }, now: Date = new Date()): {{pascalCase name}} {
+    const entity = new {{pascalCase name}}(
+      newId(),
+      { name: validName(input.name), createdAt: now, updatedAt: now, deletedAt: null },
+      0,
+    );
+    entity.recordEvent(
+      createDomainEvent<{{pascalCase name}}CreatedPayload>({{pascalCase name}}Events.created, entity.id, {
+        {{camelCase name}}Id: entity.id,
+        name: entity.name,
+      }),
+    );
+    return entity;
+  }
+
+  /** Rebuilds a persisted aggregate; records no events. */
+  static restore(id: string, props: {{pascalCase name}}Props, version: number): {{pascalCase name}} {
+    return new {{pascalCase name}}(id, { ...props }, version);
+  }
+
+  get name(): string {
+    return this.props.name;
+  }
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
+  get deletedAt(): Date | null {
+    return this.props.deletedAt;
+  }
+  get isDeleted(): boolean {
+    return this.props.deletedAt !== null;
+  }
+
+  rename(name: string, now: Date = new Date()): void {
+    this.assertNotDeleted();
+    const next = validName(name);
+    if (next === this.props.name) return;
+    const from = this.props.name;
+    this.props = { ...this.props, name: next, updatedAt: now };
+    this.recordEvent(
+      createDomainEvent<{{pascalCase name}}RenamedPayload>({{pascalCase name}}Events.renamed, this.id, {
+        {{camelCase name}}Id: this.id,
+        name: { from, to: next },
+      }),
+    );
+  }
+
+  /** Soft delete. */
+  delete(now: Date = new Date()): void {
+    this.assertNotDeleted();
+    this.props = { ...this.props, deletedAt: now, updatedAt: now };
+    this.recordEvent(
+      createDomainEvent<{{pascalCase name}}DeletedPayload>({{pascalCase name}}Events.deleted, this.id, {
+        {{camelCase name}}Id: this.id,
+      }),
+    );
+  }
+
+  private assertNotDeleted(): void {
+    if (this.isDeleted) throw new {{pascalCase name}}DeletedError(this.id);
+  }
+}
+
+function validName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 200) throw new Invalid{{pascalCase name}}NameError();
+  return trimmed;
+}

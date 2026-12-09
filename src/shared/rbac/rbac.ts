@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   'settings:manage',
   'reports:view',
   'audit:read',
+  // generator:permissions
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -32,6 +33,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'settings:manage',
     'reports:view',
     'audit:read',
+    // generator:admin-permissions
   ],
   moderator: ['users:read', 'users:update', 'reports:view'],
   user: [],
