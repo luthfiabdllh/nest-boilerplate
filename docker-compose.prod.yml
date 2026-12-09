@@ -44,6 +44,9 @@ services:
       migrate:
         condition: service_completed_successfully
     restart: unless-stopped
+    # The BFF (next-boilerplate) forwards the browser's IP: set TRUST_PROXY to
+    # the BFF's address(es). Publish 4000 only if the BFF runs on another host,
+    # and firewall it to that host — otherwise clients could fake their IP.
     ports:
       - '4000:4000'
     # 9464 (metrics) is deliberately not published: scrape it from the

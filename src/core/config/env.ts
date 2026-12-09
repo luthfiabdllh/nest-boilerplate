@@ -2,6 +2,32 @@ import * as z from 'zod';
 
 const booleanString = z.stringbool();
 
+/**
+ * Which proxies may set X-Forwarded-For (Fastify `trustProxy`):
+ * `false` (default), `true` (any — only if nothing else can reach the API),
+ * or IPs / CIDRs (`10.0.0.0/8,127.0.0.1`) — the safest.
+ */
+const trustProxy = z
+  .string()
+  .trim()
+  .transform((value, ctx): boolean | string[] => {
+    if (value === '' || value === 'false') return false;
+    if (value === 'true') return true;
+    const addresses = value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const invalid = addresses.filter((item) => !/^[0-9a-fA-F:.]+(\/\d{1,3})?$/.test(item));
+    if (invalid.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Expected true, false or IPs/CIDRs; got: ${invalid.join(', ')}`,
+      });
+      return z.NEVER;
+    }
+    return addresses;
+  });
+
 const commaList = z.string().transform((value) =>
   value
     .split(',')
@@ -23,7 +49,7 @@ export const envSchema = z
     APP_NAME: z.string().min(1).default('App'),
     APP_URL: z.url(),
     CORS_ORIGINS: commaList.default([]),
-    TRUST_PROXY: booleanString.default(false),
+    TRUST_PROXY: trustProxy.default(false),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),

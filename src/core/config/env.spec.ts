@@ -34,6 +34,17 @@ describe('parseEnv', () => {
     });
   });
 
+  it('reads TRUST_PROXY as a boolean or a list of addresses', () => {
+    expect(parseEnv(base).TRUST_PROXY).toBe(false);
+    expect(parseEnv({ ...base, TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false);
+    expect(parseEnv({ ...base, TRUST_PROXY: '127.0.0.1, ::1,10.0.0.0/8' }).TRUST_PROXY).toEqual([
+      '127.0.0.1',
+      '::1',
+      '10.0.0.0/8',
+    ]);
+    expect(() => parseEnv({ ...base, TRUST_PROXY: 'yes please' })).toThrow(/TRUST_PROXY/);
+  });
+
   it('enables Swagger by default everywhere except production', () => {
     expect(parseEnv(base).SWAGGER_ENABLED).toBe(true);
     expect(parseEnv(production).SWAGGER_ENABLED).toBe(false);

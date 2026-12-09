@@ -5,12 +5,13 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { Logger } from 'nestjs-pino';
 import type { IncomingMessage } from 'node:http';
 import { AppConfig } from '@core/config/app-config.js';
+import type { Env } from '@core/config/env.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@core/context/request-id.js';
 import { setupSwagger } from '@core/http/swagger.js';
 import { AppModule } from './app.module.js';
 
 /** Builds the application for `main.ts` (without listening). */
-export async function createApp({ trustProxy }: { trustProxy: boolean }) {
+export async function createApp({ trustProxy }: { trustProxy: Env['TRUST_PROXY'] }) {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     createHttpAdapter(trustProxy),
@@ -23,7 +24,7 @@ export async function createApp({ trustProxy }: { trustProxy: boolean }) {
  * The Fastify adapter. `trustProxy` is read before the DI container exists
  * (TRUST_PROXY), because the adapter needs it up front.
  */
-export function createHttpAdapter(trustProxy: boolean): FastifyAdapter {
+export function createHttpAdapter(trustProxy: Env['TRUST_PROXY']): FastifyAdapter {
   const adapter = new FastifyAdapter({
     trustProxy,
     // One request id for logs, CLS, error bodies and the response header:

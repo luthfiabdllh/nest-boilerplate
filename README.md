@@ -151,7 +151,7 @@ Urutan: `postgres` sehat → `migrate` (Prisma + schema outbox, sekali jalan) �
 | `runtime` | API: dependency production saja, user non-root, `HEALTHCHECK`, port 4000 (+9464 metrik) |
 | `migrate` | `prisma migrate deploy && nest-outbox migrate` — jalankan sebelum setiap rilis          |
 
-Wajib di production: `JWT_PRIVATE_KEY`, `ENCRYPTION_KEY`, `MAIL_TRANSPORT=smtp` + `SMTP_URL`, `DATABASE_URL`, `APP_URL`; aplikasi menolak start bila ada yang kurang. Di balik reverse proxy set `TRUST_PROXY=true`.
+Wajib di production: `JWT_PRIVATE_KEY`, `ENCRYPTION_KEY`, `MAIL_TRANSPORT=smtp` + `SMTP_URL`, `DATABASE_URL`, `APP_URL`; aplikasi menolak start bila ada yang kurang. **IP klien:** semua request datang dari BFF (next-boilerplate), yang meneruskan IP browser lewat `X-Forwarded-For`. Set `TRUST_PROXY` ke alamat BFF/jaringan internalnya (mis. `10.0.0.0/8`; lokal `127.0.0.1,::1`) — tanpa itu semua pengguna berbagi satu kuota rate limit dan audit log mencatat IP server Next. Pastikan API tidak bisa diakses langsung dari internet.
 
 **Rate limit** endpoint auth publik per IP per menit: `THROTTLE_AUTH_LIMIT` (login, register, reset, kode 2FA, OAuth; default 10), `THROTTLE_EMAIL_LIMIT` (endpoint yang mengirim email; default 5), `THROTTLE_REFRESH_LIMIT` (default 30) — naikkan hanya di lingkungan E2E (mis. 1000), jangan di production. Batas disimpan di memory: per instance dan hilang saat restart. Untuk banyak instance, pasang storage Redis untuk `@nestjs/throttler` (mis. `@nest-lab/throttler-storage-redis`) atau batasi di reverse proxy / WAF.
 

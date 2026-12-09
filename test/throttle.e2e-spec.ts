@@ -46,3 +46,39 @@ describe('throttle policies (e2e)', () => {
     expect((await call(nextIp())).statusCode).toBe(201);
   });
 });
+
+describe('client IP behind the BFF (e2e)', () => {
+  let app: NestFastifyApplication;
+  const BFF = '10.9.9.9';
+
+  beforeAll(async () => {
+    app = await createTestApp({ controllers: [ThrottleProbeController] }, { trustProxy: [BFF] });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const call = (remoteAddress: string, clientIp: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/v1/throttle-probe/sign-in',
+      remoteAddress,
+      headers: { 'x-forwarded-for': clientIp },
+    });
+
+  it('limits each browser separately when the trusted BFF forwards their IP', async () => {
+    expect((await call(BFF, '203.0.113.1')).statusCode).toBe(201);
+    expect((await call(BFF, '203.0.113.1')).statusCode).toBe(201);
+    expect((await call(BFF, '203.0.113.1')).statusCode).toBe(429);
+    // Another browser behind the same BFF keeps its own budget
+    expect((await call(BFF, '203.0.113.2')).statusCode).toBe(201);
+  });
+
+  it('ignores X-Forwarded-For from anyone else (no spoofing around the limit)', async () => {
+    const attacker = nextIp();
+    expect((await call(attacker, '198.51.100.1')).statusCode).toBe(201);
+    expect((await call(attacker, '198.51.100.2')).statusCode).toBe(201);
+    expect((await call(attacker, '198.51.100.3')).statusCode).toBe(429);
+  });
+});
