@@ -22,7 +22,7 @@ Run `npm run build` when touching `main.ts`, `app.factory.ts`, `nest-cli.json` o
 
 - Node 24 (`nvm use`), **ESM**: relative imports end in `.js`; use `import.meta.dirname`, never `__dirname`.
 - Path aliases: `@core/*`, `@shared/*`, `@modules/*`, `@generated/*` (rewritten by `nest build`). Inside `src/shared` use relative imports.
-- `.env` is loaded by `src/load-env.ts`, imported first in `main.ts`. Every variable is declared and validated in `src/core/config/env.ts` (and listed in `.env.example`). Read config through `AppConfig`: `config.get('PORT', { infer: true })`. Never read `process.env` elsewhere.
+- `.env` is loaded by `src/load-env.ts`, imported first in `main.ts`. Every variable is declared and validated in `src/core/config/env.ts` (and listed in `.env.example`). Read config through `AppConfig` (import from `@core/config/app-config.js`): `config.get('PORT', { infer: true })`. Never read `process.env` elsewhere.
 - Fastify adapter. Do not import Express types or middleware.
 
 ## Layout and dependency rules (enforced by `npm run arch:check`)
@@ -64,6 +64,10 @@ Inside a module:
 
 - Every route requires `Authorization: Bearer <access token>` unless `@Public()`. `@RequirePermissions('x:y')` adds RBAC; `@CurrentActor()` gives `{ userId, role, sessionId }`.
 - The guard verifies tokens through the `ACCESS_TOKEN_VERIFIER` port (`src/core/security/access-token-verifier.ts`), provided by the `auth` module. Core never imports modules.
+- The `auth` module implements that port (`JwtAccessTokens`): RS256 JWT + an active-session check per request. Session revocation is the way to end access immediately — `RevokeUserSessionsCommand` (contract) after your own commit.
+- Auth flows that must persist state AND fail (wrong password → lockout counter, refresh reuse → revocation) do the write in a `@Transactional()` method and throw after it returns, so the write commits.
+- Cross-module sign-up (`users` creates the profile, `auth` the credential) compensates with `DeleteUserAccountCommand` when the second step fails.
+- Rate limits: `@Throttle(...)` per route on public auth endpoints (per IP), on top of account lockout. e2e tests use `nextIp()` as `remoteAddress` so limits don't leak between tests.
 - Guards only protect HTTP routes. Command handlers that enforce business rules (e.g. "cannot delete yourself") receive the actor id in the command.
 
 ## Events, outbox and email
@@ -97,7 +101,7 @@ Inside a module:
 - Integration `src/**/*.int-spec.ts`: Prisma repositories and infrastructure against `DATABASE_URL_TEST`.
 - E2E `test/**/*.e2e-spec.ts`: boot the real app with `createTestApp()` and call `app.inject()`.
 - Set `TEST_LOG_LEVEL=debug` to see app logs in integration/e2e runs.
-- In integration/e2e the outbox relay is off and mail goes to memory: call `flushOutbox(app)` to deliver events, `mailbox(app).assertSent({ to })` to check emails, `bearer('admin', userId)` for a test token, `cleanDatabase(app)` in `beforeEach`, `inTransaction(app, fn)` to call repositories directly.
+- In integration/e2e the outbox relay is off and mail goes to memory: call `flushOutbox(app)` to deliver events, `mailbox(app).assertSent({ to })` to check emails, `bearer('admin', userId)` for a test token (fake verifier; `createTestApp({}, { realAuth: true })` + `createAccount()` / `login()` from `test/utils/accounts.ts` for real tokens), `cleanDatabase(app)` in `beforeEach`, `inTransaction(app, fn)` to call repositories directly.
 - `@Transactional()` is a no-op in unit tests (`test/setup/unit.ts`).
 
 ## Git

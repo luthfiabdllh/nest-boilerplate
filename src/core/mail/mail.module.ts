@@ -6,7 +6,7 @@ import {
   type MailTransport,
   SmtpTransport,
 } from '@nestjs/mail';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 
 function createTransport(config: AppConfig): MailTransport {
   switch (config.get('MAIL_TRANSPORT', { infer: true })) {

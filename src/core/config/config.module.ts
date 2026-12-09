@@ -1,13 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { ConfigModule as NestConfigModule, ConfigService } from '@nestjs/config';
-import { type Env, parseEnv } from './env.js';
+import { ConfigModule as NestConfigModule } from '@nestjs/config';
+import { parseEnv } from './env.js';
 
-/**
- * Typed configuration. Inject `AppConfig` and read values with
- * `config.get('PORT', { infer: true })`.
- */
-export type AppConfig = ConfigService<Env, true>;
-export const AppConfig = ConfigService;
+export { AppConfig } from './app-config.js';
 
 @Global()
 @Module({

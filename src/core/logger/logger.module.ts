@@ -1,7 +1,7 @@
 import { Module, RequestMethod } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 
 /**
  * Structured JSON logs (pino), pretty-printed in development.

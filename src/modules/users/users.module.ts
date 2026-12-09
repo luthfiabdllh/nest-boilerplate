@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
-import { AppConfig } from '@core/config/config.module.js';
+import { AppConfig } from '@core/config/app-config.js';
 import { CreateUserHandler } from './application/commands/create-user.handler.js';
-import { DeleteUserHandler } from './application/commands/delete-user.command.js';
+import {
+  DeleteUserAccountHandler,
+  DeleteUserHandler,
+} from './application/commands/delete-user.command.js';
 import {
   AcceptInvitationHandler,
   CreateInvitationHandler,
@@ -38,6 +41,7 @@ import { UsersController } from './presentation/users.controller.js';
     UpdateUserHandler,
     UpdateUserProfileHandler,
     DeleteUserHandler,
+    DeleteUserAccountHandler,
     CreateInvitationHandler,
     RevokeInvitationHandler,
     AcceptInvitationHandler,

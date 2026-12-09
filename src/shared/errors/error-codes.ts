@@ -36,6 +36,23 @@ export const ErrorCode = {
   /** Unknown, expired, revoked or already used invitation token (deliberately not distinguished). */
   INVITATION_INVALID: 'INVITATION_INVALID',
 
+  // ── auth ───────────────────────────────────────────────────────────────────
+  /** Wrong email or password (deliberately not distinguished). */
+  AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
+  /** Too many failed sign-ins; `details.retryAfterSeconds`. */
+  AUTH_ACCOUNT_LOCKED: 'AUTH_ACCOUNT_LOCKED',
+  AUTH_USER_INACTIVE: 'AUTH_USER_INACTIVE',
+  AUTH_EMAIL_NOT_VERIFIED: 'AUTH_EMAIL_NOT_VERIFIED',
+  /** Unknown, expired or revoked refresh token / session. */
+  AUTH_REFRESH_INVALID: 'AUTH_REFRESH_INVALID',
+  /** A spent refresh token was replayed: the whole session was revoked. */
+  AUTH_REFRESH_REUSED: 'AUTH_REFRESH_REUSED',
+  AUTH_REGISTRATION_CLOSED: 'AUTH_REGISTRATION_CLOSED',
+  AUTH_REGISTRATION_INVITE_ONLY: 'AUTH_REGISTRATION_INVITE_ONLY',
+  /** Unknown, expired or used email link token (reset, setup, verification). */
+  AUTH_TOKEN_INVALID: 'AUTH_TOKEN_INVALID',
+  AUTH_INVALID_CURRENT_PASSWORD: 'AUTH_INVALID_CURRENT_PASSWORD',
+
   // ── audit ──────────────────────────────────────────────────────────────────
   AUDIT_INVALID_CURSOR: 'AUDIT_INVALID_CURSOR',
 } as const;

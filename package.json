@@ -1,7 +1,7 @@
 {
   "name": "nest-boilerplate",
   "version": "0.0.1",
-  "description": "NestJS 12 modular-monolith template (Hexagonal + CQRS) \u2014 backend pair for next-boilerplate",
+  "description": "NestJS 12 modular-monolith template (Hexagonal + CQRS) — backend pair for next-boilerplate",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -28,7 +28,9 @@
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "prepare": "husky"
+    "prepare": "husky",
+    "keys:generate": "node scripts/generate-keys.mjs",
+    "db:seed": "nest build && node dist/scripts/seed.js"
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.1",
@@ -50,7 +52,9 @@
     "@prisma/client": "^7.10.1",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",
+    "argon2": "^0.45.2",
     "fastify": "^5.12.8",
+    "jose": "^6.3.1",
     "nestjs-cls": "^7.1.0",
     "nestjs-pino": "^5.3.2",
     "pg": "^8.23.1",
@@ -98,7 +102,8 @@
     "@prisma/engines@7.10.1": true,
     "prisma@7.10.1": true,
     "fsevents@2.3.3": true,
-    "@scarf/scarf": false
+    "@scarf/scarf": false,
+    "argon2": false
   },
   "type": "module",
   "engines": {

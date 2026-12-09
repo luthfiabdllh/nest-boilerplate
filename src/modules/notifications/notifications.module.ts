@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
-import { AppConfig } from '@core/config/config.module.js';
+import { AppConfig } from '@core/config/app-config.js';
 import {
   NOTIFICATIONS_SETTINGS,
   type NotificationsSettings,
 } from './application/notifications-settings.js';
+import { AuthEmailsConsumer } from './infrastructure/auth-emails.consumer.js';
+import {
+  EmailVerificationMail,
+  PasswordResetMail,
+  PasswordSetupMail,
+} from './infrastructure/mail/account.mails.js';
 import { InvitationMail } from './infrastructure/mail/invitation.mail.js';
 import { UserEmailsConsumer } from './infrastructure/user-emails.consumer.js';
 
@@ -18,7 +24,11 @@ import { UserEmailsConsumer } from './infrastructure/user-emails.consumer.js';
 @Module({
   providers: [
     InvitationMail,
+    PasswordResetMail,
+    PasswordSetupMail,
+    EmailVerificationMail,
     UserEmailsConsumer,
+    AuthEmailsConsumer,
     {
       provide: NOTIFICATIONS_SETTINGS,
       inject: [AppConfig],

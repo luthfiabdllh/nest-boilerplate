@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 import { AuthenticationGuard } from './authentication.guard.js';
 import { PermissionGuard } from './permission.guard.js';
 

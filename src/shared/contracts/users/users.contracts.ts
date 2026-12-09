@@ -68,3 +68,16 @@ export class AcceptInvitationCommand extends Command<UserDto> {
     super();
   }
 }
+
+/**
+ * Removes (soft-deletes) a user without an acting admin — e.g. to undo a
+ * sign-up whose credential could not be created. No-op for unknown users.
+ */
+export class DeleteUserAccountCommand extends Command<void> {
+  constructor(
+    public readonly userId: string,
+    public readonly reason: 'signup_failed' | 'self_service',
+  ) {
+    super();
+  }
+}

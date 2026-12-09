@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { OutboxRelay } from '@nestjs/outbox';
 import { HealthIndicatorService } from '@nestjs/terminus';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 
 /**
  * Reports the outbox backlog in `/health/ready`.

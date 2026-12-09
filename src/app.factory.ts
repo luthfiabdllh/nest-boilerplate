@@ -1,30 +1,29 @@
 import helmet from '@fastify/helmet';
-import { type ModuleMetadata, VersioningType } from '@nestjs/common';
+import { VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
 import type { IncomingMessage } from 'node:http';
-import { AppConfig } from '@core/config/config.module.js';
+import { AppConfig } from '@core/config/app-config.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@core/context/request-id.js';
 import { setupSwagger } from '@core/http/swagger.js';
 import { AppModule } from './app.module.js';
 
-export interface CreateAppOptions {
-  /** Read before the DI container exists (the adapter needs it up front). */
-  trustProxy: boolean;
-  /** Extra controllers/providers, used by tests to mount probe routes. */
-  extra?: Pick<ModuleMetadata, 'controllers' | 'providers'>;
+/** Builds the application for `main.ts` (without listening). */
+export async function createApp({ trustProxy }: { trustProxy: boolean }) {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    createHttpAdapter(trustProxy),
+    { bufferLogs: true },
+  );
+  return configureApp(app);
 }
 
 /**
- * Builds the fully configured application without listening. Used by
- * `main.ts` and by the e2e tests, so tests exercise the real setup.
+ * The Fastify adapter. `trustProxy` is read before the DI container exists
+ * (TRUST_PROXY), because the adapter needs it up front.
  */
-export async function createApp({ trustProxy, extra }: CreateAppOptions) {
-  const rootModule = extra
-    ? { module: class TestRootModule {}, imports: [AppModule], ...extra }
-    : AppModule;
-
+export function createHttpAdapter(trustProxy: boolean): FastifyAdapter {
   const adapter = new FastifyAdapter({
     trustProxy,
     // One request id for logs, CLS, error bodies and the response header:
@@ -36,11 +35,15 @@ export async function createApp({ trustProxy, extra }: CreateAppOptions) {
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();
   });
+  return adapter;
+}
 
-  const app = await NestFactory.create<NestFastifyApplication>(rootModule, adapter, {
-    bufferLogs: true,
-  });
-
+/**
+ * Everything applied on top of the modules: logger, security headers, CORS,
+ * versioning, docs. Shared by `main.ts` and the e2e tests, so tests exercise
+ * the real setup.
+ */
+export async function configureApp(app: NestFastifyApplication): Promise<NestFastifyApplication> {
   app.useLogger(app.get(Logger));
   const config: AppConfig = app.get(AppConfig);
 

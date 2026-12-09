@@ -79,6 +79,83 @@ model Invitation {
   @@schema("users")
 }
 
+// ─── auth ───────────────────────────────────────────────────────────────────
+// Credentials and sessions. `user_id` references users.users by id only.
+
+/// One row per user who can sign in. `password_hash` is null for users who
+/// have not set a password yet (created by an admin) or sign in with OAuth only.
+model Credential {
+  userId            String    @id @map("user_id") @db.Uuid
+  passwordHash      String?   @map("password_hash")
+  emailVerifiedAt   DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  failedLoginCount  Int       @default(0) @map("failed_login_count")
+  lockedUntil       DateTime? @map("locked_until") @db.Timestamptz(3)
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("credentials")
+  @@schema("auth")
+}
+
+/// A signed-in device. Its id is the `sid` claim of access tokens and the
+/// family of its refresh tokens: revoking it ends the session everywhere.
+model Session {
+  id            String         @id @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  expiresAt     DateTime       @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt    DateTime       @map("last_used_at") @db.Timestamptz(3)
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedReason String?        @map("revoked_reason")
+  ip            String?
+  userAgent     String?        @map("user_agent")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+  @@map("sessions")
+  @@schema("auth")
+}
+
+/// Opaque refresh tokens, stored as SHA-256. Each is usable once (`used_at`).
+model RefreshToken {
+  id        String    @id @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+  @@schema("auth")
+}
+
+enum OneTimeTokenPurpose {
+  password_reset
+  password_setup
+  email_verification
+
+  @@schema("auth")
+}
+
+/// Emailed single-use tokens (SHA-256 only).
+model OneTimeToken {
+  id        String              @id @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  purpose   OneTimeTokenPurpose
+  tokenHash String              @unique @map("token_hash")
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?           @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, purpose])
+  @@map("one_time_tokens")
+  @@schema("auth")
+}
+
 // ─── audit ──────────────────────────────────────────────────────────────────
 
 /// Append-only. Written by the audit module's outbox consumer; `id` is the event id.

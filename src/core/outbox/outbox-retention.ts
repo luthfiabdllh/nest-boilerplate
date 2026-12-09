@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OutboxDeadLetters, OutboxInbox } from '@nestjs/outbox';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 
 const DAY_MS = 86_400_000;
 

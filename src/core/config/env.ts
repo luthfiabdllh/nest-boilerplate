@@ -51,6 +51,32 @@ export const envSchema = z
 
     // Invitations
     INVITATION_TTL_HOURS: z.coerce.number().int().positive().default(72),
+
+    // Auth — tokens (ADR 0005). JWT_PRIVATE_KEY: base64 of a PKCS#8 PEM
+    // (`npm run keys:generate`). Optional outside production: a throwaway key
+    // is generated at startup (tokens stop working after a restart).
+    JWT_PRIVATE_KEY: z.string().min(1).optional(),
+    JWT_KID: z.string().min(1).default('dev'),
+    /** JSON array of `{ "kid": "...", "publicKey": "<base64 PEM>" }` still accepted after a rotation. */
+    JWT_PREVIOUS_PUBLIC_KEYS: z.string().optional(),
+    JWT_ISSUER: z.string().min(1).default('http://localhost:4000'),
+    JWT_AUDIENCE: z.string().min(1).default('web'),
+    ACCESS_TOKEN_TTL: z.coerce.number().int().positive().default(900),
+    REFRESH_TOKEN_TTL: z.coerce.number().int().positive().default(604_800),
+    REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().min(0).default(30),
+
+    // Auth — policies
+    REGISTRATION_MODE: z.enum(['open', 'invite', 'closed']).default('open'),
+    EMAIL_VERIFICATION_REQUIRED: booleanString.default(true),
+    LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+    LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().positive().default(15),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+    EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
+
+    // `npm run db:seed`
+    SEED_ADMIN_EMAIL: z.email().optional(),
+    SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
+    SEED_ADMIN_NAME: z.string().min(2).default('Administrator'),
   })
   .refine((env) => env.MAIL_TRANSPORT !== 'smtp' || !!env.SMTP_URL, {
     message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp',
@@ -59,6 +85,10 @@ export const envSchema = z
   .refine((env) => env.NODE_ENV !== 'production' || env.MAIL_TRANSPORT === 'smtp', {
     message: 'MAIL_TRANSPORT must be smtp in production (log/memory never deliver email)',
     path: ['MAIL_TRANSPORT'],
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || !!env.JWT_PRIVATE_KEY, {
+    message: 'JWT_PRIVATE_KEY is required in production (npm run keys:generate)',
+    path: ['JWT_PRIVATE_KEY'],
   })
   .transform((env) => ({
     ...env,

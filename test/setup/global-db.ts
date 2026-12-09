@@ -30,6 +30,11 @@ export default function setup(): void {
   // explicitly) and no real email.
   process.env.OUTBOX_RELAY_ENABLED = 'false';
   process.env.MAIL_TRANSPORT = 'memory';
+  // Short grace period so reuse detection can be tested quickly; a throwaway
+  // signing key per run.
+  process.env.REFRESH_REUSE_GRACE_SECONDS = '1';
+  delete process.env.JWT_PRIVATE_KEY;
+  process.env.JWT_KID = 'test';
 
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: process.env });
 }

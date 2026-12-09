@@ -1,4 +1,5 @@
 import type { IntegrationEvent } from '@shared/contracts/integration-event.js';
+import { AuthEvents } from '@shared/contracts/auth/auth.events.js';
 import { UserEvents } from '@shared/contracts/users/users.events.js';
 
 /** One row of the audit trail. */
@@ -30,6 +31,14 @@ export const AUDITED_TOPICS: Record<string, string> = {
   [UserEvents.invitationCreated]: 'invitation',
   [UserEvents.invitationRevoked]: 'invitation',
   [UserEvents.invitationAccepted]: 'invitation',
+  [AuthEvents.loginSucceeded]: 'user',
+  [AuthEvents.loginFailed]: 'user',
+  [AuthEvents.accountLocked]: 'user',
+  [AuthEvents.passwordChanged]: 'user',
+  [AuthEvents.passwordResetRequested]: 'user',
+  [AuthEvents.emailVerified]: 'user',
+  [AuthEvents.sessionsRevoked]: 'user',
+  [AuthEvents.refreshTokenReused]: 'user',
 };
 
 /** Payload keys never copied into the audit trail. */

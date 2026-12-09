@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { OutboxModule as NestOutboxModule, OutboxStorage } from '@nestjs/outbox';
 import { fromPrisma, PostgresOutboxStore } from '@nestjs/outbox/postgres';
-import { AppConfig } from '../config/config.module.js';
+import { AppConfig } from '../config/app-config.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { OutboxConsumerTransaction } from './outbox-consumer-transaction.js';
 import { OutboxEventPublisher } from './outbox-event-publisher.js';

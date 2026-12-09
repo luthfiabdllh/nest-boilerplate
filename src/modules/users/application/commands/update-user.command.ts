@@ -1,6 +1,7 @@
 import { Inject } from '@nestjs/common';
-import { Command, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import { Command, CommandBus, CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { Transactional } from '@nestjs-cls/transactional';
+import { RevokeUserSessionsCommand } from '@shared/contracts/auth/auth.contracts.js';
 import type { UserDto, UserStatus } from '@shared/contracts/users/user.dto.js';
 import { ConcurrencyError } from '@shared/domain/domain-error.js';
 import type { Role } from '@shared/rbac/rbac.js';
@@ -21,10 +22,22 @@ export class UpdateUserCommand extends Command<UserDto> {
 
 @CommandHandler(UpdateUserCommand)
 export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
-  constructor(@Inject(USER_REPOSITORY) private readonly users: UserRepository) {}
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    private readonly commandBus: CommandBus,
+  ) {}
+
+  async execute(command: UpdateUserCommand): Promise<UserDto> {
+    const { dto, deactivated } = await this.apply(command);
+    if (deactivated) {
+      // After commit, synchronously: a deactivated user is signed out right away.
+      await this.commandBus.execute(new RevokeUserSessionsCommand(dto.id, 'user_deactivated'));
+    }
+    return dto;
+  }
 
   @Transactional()
-  async execute({ userId, actorId, changes }: UpdateUserCommand): Promise<UserDto> {
+  private async apply({ userId, actorId, changes }: UpdateUserCommand) {
     const user = await this.users.findById(userId);
     if (!user) throw new UserNotFoundError(userId);
     // Fail fast; the repository re-checks atomically on write.
@@ -37,11 +50,12 @@ export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
       if (changes.status === 'inactive') throw new CannotModifySelfError('deactivate');
     }
 
+    const wasActive = user.status === 'active';
     if (changes.name !== undefined) user.rename(changes.name);
     if (changes.role !== undefined) user.changeRole(changes.role);
     if (changes.status !== undefined) user.changeStatus(changes.status);
 
     if (user.domainEvents.length > 0) await this.users.save(user);
-    return toUserDto(user);
+    return { dto: toUserDto(user), deactivated: wasActive && changes.status === 'inactive' };
   }
 }

@@ -2,7 +2,7 @@
 
 Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQRS per module), pasangan dari [`next-boilerplate`](../next-boilerplate).
 
-> 🚧 Template ini dibangun bertahap. Selesai: **F1 — Fondasi** dan **F2 — Eventing + Users** (outbox, email, audit trail, module `users`). Berikutnya: F3 auth (login, refresh token, verifikasi email, lockout), F4 2FA + OAuth Google, F5 observability/Docker/CI, F6 integrasi Next.
+> 🚧 Template ini dibangun bertahap. Selesai: **F1 — Fondasi**, **F2 — Eventing + Users**, **F3 — Auth inti** (login, refresh token, verifikasi email, lockout, reset password, mode registrasi). Berikutnya: F4 2FA + OAuth Google, F5 observability/Docker/CI, F6 integrasi Next.
 
 ## Stack
 
@@ -44,7 +44,22 @@ Semua route butuh `Authorization: Bearer <token>` kecuali yang ditandai publik. 
 | `GET /v1/audit-logs` (cursor)           | `audit:read`   |
 | `GET /health/live`, `GET /health/ready` | publik         |
 
-> Sampai module `auth` selesai (F3), belum ada endpoint login, sehingga route yang dilindungi hanya bisa dicoba lewat e2e test (`bearer('admin', id)`).
+## Auth
+
+- **Access token**: JWT RS256 (default 15 menit) berisi `userId`, `email`, `role`, `name`, `sid`. Setiap request mengecek session di database, jadi logout, ganti password, atau user dinonaktifkan langsung berlaku.
+- **Refresh token**: token acak sekali pakai (disimpan sebagai hash). Setiap refresh menghasilkan pasangan baru. Token lama yang dipakai lagi dalam `REFRESH_REUSE_GRACE_SECONDS` (default 30 detik) masih diterima — untuk tab paralel. Setelah itu dianggap dicuri: seluruh session dicabut.
+- **Lockout**: `LOGIN_MAX_ATTEMPTS` kali salah password berturut-turut → akun terkunci `LOGIN_LOCKOUT_MINUTES` menit (423). Reset password membuka kunci.
+- **Registrasi**: `REGISTRATION_MODE=open | invite | closed`. User yang dibuat admin menerima email untuk membuat password.
+- **Verifikasi email**: wajib bila `EMAIL_VERIFICATION_REQUIRED=true` (default).
+- Next.js memverifikasi token lewat `JWT_JWKS_URL=http://localhost:4000/.well-known/jwks.json` dengan `JWT_ISSUER` / `JWT_AUDIENCE` yang sama.
+
+### Rotasi kunci JWT
+
+1. `npm run keys:generate -- 2027-01` → kunci baru.
+2. Pindahkan kunci publik lama ke `JWT_PREVIOUS_PUBLIC_KEYS` (`[{"kid":"<kid lama>","publicKey":"<base64 PEM>"}]`), isi `JWT_KID` / `JWT_PRIVATE_KEY` baru, deploy.
+3. Setelah `ACCESS_TOKEN_TTL` berlalu, hapus entri lama dari `JWT_PREVIOUS_PUBLIC_KEYS`.
+
+Tidak ada user yang ter-logout: token lama tetap valid sampai kedaluwarsa, token baru memakai kunci baru.
 
 Alasan di balik setiap pilihan ada di [`docs/adr/`](docs/adr/README.md).
 
@@ -57,6 +72,9 @@ nvm use
 npm install
 cp .env.example .env
 docker compose up -d          # postgres, postgres-test, mailpit
+npm run db:deploy             # terapkan migration
+npm run keys:generate         # salin JWT_KID + JWT_PRIVATE_KEY ke .env (opsional di dev)
+npm run db:seed               # admin pertama dari SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
 npm run start:dev             # http://localhost:4000
 ```
 

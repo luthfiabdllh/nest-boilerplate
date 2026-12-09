@@ -1,3 +1,5 @@
+import type { CommandBus } from '@nestjs/cqrs';
+import { RevokeUserSessionsCommand } from '@shared/contracts/auth/auth.contracts.js';
 import {
   CreateUserCommand,
   AcceptInvitationCommand,
@@ -27,9 +29,21 @@ import { UpdateUserCommand, UpdateUserHandler } from './commands/update-user.com
 
 const ADMIN_ID = '01900000-0000-7000-8000-000000000001';
 
+/** Records commands sent to other modules (e.g. RevokeUserSessionsCommand). */
+class FakeCommandBus {
+  readonly sent: object[] = [];
+  execute(command: object): Promise<number> {
+    this.sent.push(command);
+    return Promise.resolve(0);
+  }
+}
+
 describe('users command handlers', () => {
   let users: InMemoryUserRepository;
   let invitations: InMemoryInvitationRepository;
+  let bus: FakeCommandBus;
+  const updateHandler = () => new UpdateUserHandler(users, bus as unknown as CommandBus);
+  const deleteHandler = () => new DeleteUserHandler(users, bus as unknown as CommandBus);
 
   const existingUser = () =>
     users.seed(
@@ -42,6 +56,7 @@ describe('users command handlers', () => {
   beforeEach(() => {
     users = new InMemoryUserRepository();
     invitations = new InMemoryInvitationRepository();
+    bus = new FakeCommandBus();
   });
 
   describe('CreateUser', () => {
@@ -71,7 +86,7 @@ describe('users command handlers', () => {
   describe('UpdateUser', () => {
     it('applies changes and bumps the version', async () => {
       const bob = await existingUser();
-      const dto = await new UpdateUserHandler(users).execute(
+      const dto = await updateHandler().execute(
         new UpdateUserCommand(bob.id, ADMIN_ID, { role: 'moderator', version: bob.version }),
       );
       expect(dto).toMatchObject({ role: 'moderator', version: bob.version + 1 });
@@ -80,7 +95,7 @@ describe('users command handlers', () => {
     it('rejects a stale version', async () => {
       const bob = await existingUser();
       await expect(
-        new UpdateUserHandler(users).execute(
+        updateHandler().execute(
           new UpdateUserCommand(bob.id, ADMIN_ID, { name: 'Robert', version: bob.version - 1 }),
         ),
       ).rejects.toThrow(ConcurrencyError);
@@ -88,7 +103,7 @@ describe('users command handlers', () => {
 
     it('does not let users demote or deactivate themselves', async () => {
       const bob = await existingUser();
-      const handler = new UpdateUserHandler(users);
+      const handler = updateHandler();
       await expect(
         handler.execute(
           new UpdateUserCommand(bob.id, bob.id, { role: 'admin', version: bob.version }),
@@ -109,25 +124,39 @@ describe('users command handlers', () => {
 
     it('does not write when nothing changes', async () => {
       const bob = await existingUser();
-      const dto = await new UpdateUserHandler(users).execute(
+      const dto = await updateHandler().execute(
         new UpdateUserCommand(bob.id, ADMIN_ID, { name: 'Bob', version: bob.version }),
       );
       expect(dto.version).toBe(bob.version);
       expect(users.published).toHaveLength(0);
+    });
+
+    it('signs out a user who gets deactivated', async () => {
+      const bob = await existingUser();
+      await updateHandler().execute(
+        new UpdateUserCommand(bob.id, ADMIN_ID, { status: 'inactive', version: bob.version }),
+      );
+      expect(bus.sent).toEqual([new RevokeUserSessionsCommand(bob.id, 'user_deactivated')]);
+
+      await updateHandler().execute(
+        new UpdateUserCommand(bob.id, ADMIN_ID, { name: 'Robert', version: bob.version + 1 }),
+      );
+      expect(bus.sent).toHaveLength(1);
     });
   });
 
   describe('DeleteUser', () => {
     it('soft-deletes and hides the user', async () => {
       const bob = await existingUser();
-      await new DeleteUserHandler(users).execute(new DeleteUserCommand(bob.id, ADMIN_ID));
+      await deleteHandler().execute(new DeleteUserCommand(bob.id, ADMIN_ID));
       expect(await users.findById(bob.id)).toBeNull();
       expect(users.published.map((e) => e.type)).toEqual([UserEvents.deleted]);
+      expect(bus.sent).toEqual([new RevokeUserSessionsCommand(bob.id, 'user_deleted')]);
     });
 
     it('refuses to delete yourself or unknown users', async () => {
       const bob = await existingUser();
-      const handler = new DeleteUserHandler(users);
+      const handler = deleteHandler();
       await expect(handler.execute(new DeleteUserCommand(bob.id, bob.id))).rejects.toThrow(
         CannotModifySelfError,
       );

@@ -8,6 +8,10 @@ import { PrismaService } from '../../src/core/database/prisma.service.js';
 const TABLES = [
   'users.users',
   'users.invitations',
+  'auth.credentials',
+  'auth.sessions',
+  'auth.refresh_tokens',
+  'auth.one_time_tokens',
   'audit.audit_logs',
   'nest_outbox.messages',
   'nest_outbox.dead_letters',

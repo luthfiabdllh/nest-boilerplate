@@ -10,6 +10,7 @@ const production = {
   NODE_ENV: 'production',
   MAIL_TRANSPORT: 'smtp',
   SMTP_URL: 'smtp://mail:587',
+  JWT_PRIVATE_KEY: 'base64-pem',
 };
 
 describe('parseEnv', () => {
@@ -38,6 +39,12 @@ describe('parseEnv', () => {
   it('requires a real mail transport in production', () => {
     expect(() => parseEnv({ ...production, MAIL_TRANSPORT: 'log' })).toThrow(/MAIL_TRANSPORT/);
     expect(() => parseEnv({ ...base, MAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);
+  });
+
+  it('requires a signing key in production only', () => {
+    const { JWT_PRIVATE_KEY: _key, ...withoutKey } = production;
+    expect(() => parseEnv(withoutKey)).toThrow(/JWT_PRIVATE_KEY/);
+    expect(parseEnv(base).JWT_PRIVATE_KEY).toBeUndefined();
   });
 
   it('lists every invalid variable in one error', () => {
