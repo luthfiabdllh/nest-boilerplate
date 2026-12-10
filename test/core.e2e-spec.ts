@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { offsetPaginationSchema, Paginated } from '@shared/application/pagination.js';
 import { Public } from '@core/security/decorators.js';
 import { ConcurrencyError } from '@shared/domain/domain-error.js';
+import { cleanDatabase } from './utils/database.js';
 import { createTestApp } from './utils/test-app.js';
 
 const createThingSchema = z.object({
@@ -41,6 +42,8 @@ describe('core HTTP behaviour (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp({ controllers: [ProbeController] });
+    // Readiness reports outbox lag: start without messages left by other runs
+    await cleanDatabase(app);
   });
 
   afterAll(async () => {
@@ -133,5 +136,8 @@ describe('core HTTP behaviour (e2e)', () => {
     const doc = res.json();
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.paths['/v1/probe'].post.requestBody).toBeDefined();
+    // Contract extensions read by next-boilerplate (`contract:check`)
+    expect(doc['x-rbac'].admin).toContain('audit:read');
+    expect(doc['x-error-codes']).toContain('CONCURRENCY_CONFLICT');
   });
 });

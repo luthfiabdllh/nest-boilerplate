@@ -103,6 +103,7 @@ Start with the generator: `npm run g:module -- product products` scaffolds every
 - Validate with Zod through the route decorators: `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema })`. Swagger picks the schemas up automatically. Zod v4: `z.email()`, `error.issues`.
 - Expected failures: throw `DomainError` subclasses with a code from `src/shared/errors/error-codes.ts` (add new codes there; never rename one). The filter maps `kind` → HTTP status. Unexpected errors become 500 `INTERNAL_ERROR` without leaking messages.
 - RBAC: `src/shared/rbac/rbac.ts` must stay identical to next-boilerplate `src/lib/rbac.ts` — change both together.
+- **Contract snapshot:** after changing routes, schemas, RBAC or error codes run `npm run openapi:export` and commit `openapi.json` (CI fails when it is stale). It carries `x-rbac` and `x-error-codes`; next-boilerplate copies it (`npm run contract:pull`) and checks itself against it (`npm run contract:check`).
 
 ## Testing (Vitest)
 

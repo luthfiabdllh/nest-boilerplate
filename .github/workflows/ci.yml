@@ -62,6 +62,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: OpenAPI contract is up to date
+        run: |
+          npm run openapi:export
+          git diff --exit-code -- openapi.json || {
+            echo "::error file=openapi.json::The API contract changed: run \`npm run openapi:export\` and commit openapi.json (then \`npm run contract:pull\` in next-boilerplate)."
+            exit 1
+          }
       - name: Unit tests
         run: npm run test:cov
       - name: Integration tests

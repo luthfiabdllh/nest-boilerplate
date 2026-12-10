@@ -1,5 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ErrorCode } from '@shared/errors/error-codes.js';
+import { ROLE_PERMISSIONS } from '@shared/rbac/rbac.js';
 import { namedSchemas } from './api-docs.js';
 
 export const SWAGGER_PATH = 'docs';
@@ -28,7 +30,12 @@ export function createOpenApiDocument(app: INestApplication) {
     ...document.components,
     schemas: { ...document.components?.schemas, ...namedSchemas },
   };
-  return document;
+  // Contract with next-boilerplate beyond request/response shapes: its
+  // `contract:check` compares its RBAC matrix and the error codes it handles.
+  return Object.assign(document, {
+    'x-rbac': ROLE_PERMISSIONS,
+    'x-error-codes': Object.values(ErrorCode).sort(),
+  });
 }
 
 export function setupSwagger(app: INestApplication): void {
