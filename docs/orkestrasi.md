@@ -70,15 +70,15 @@ Lokal, semuanya sudah tersusun di `Playwright-Boilerplate/stack.yml` (`npm run s
 
 ## Upgrade terkoordinasi
 
-| Komponen        | Repo                          | Aturan                                                                                                      |
-| --------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Node            | Nest 24; Next & Playwright 22 | Ubah `.nvmrc`, `engines`, `@types/node` (major mengikuti Node), Dockerfile `NODE_VERSION`, CI ikut `.nvmrc` |
-| TypeScript      | ketiganya                     | Tertahan di 6.0.x sampai `typescript-eslint` mendukung 7 (dependabot memblokir major)                       |
-| ESLint          | ketiganya                     | Tertahan di 9 (`eslint-config-next` / `typescript-eslint`)                                                  |
-| Playwright      | Next + Playwright-Boilerplate | Versi **exact** dan sama di keduanya (satu set browser); naikkan bersamaan                                  |
-| Zod             | Nest + Next (+ Playwright)    | Major sama (v4); skema validasi dibagi lewat kontrak, bukan paket                                           |
-| Next.js / React | Next                          | `next`, `react`, `react-dom`, `eslint-config-next` exact dan naik bersama                                   |
-| Prisma          | Nest                          | `prisma` + `@prisma/*` satu grup dependabot; jalankan `docker build` (image migrate)                        |
+| Komponen        | Repo                                  | Aturan                                                                                                             |
+| --------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Node            | Nest & Astro 24; Next & Playwright 22 | Ubah `.nvmrc`, `engines`, `@types/node` (major mengikuti Node), Dockerfile `NODE_VERSION`, CI ikut `.nvmrc`        |
+| TypeScript      | keempatnya                            | Tertahan di 6.0.x sampai `typescript-eslint` mendukung 7 (dependabot memblokir major)                              |
+| ESLint          | Nest, Next, Playwright                | Tertahan di 9 (`eslint-config-next` / `typescript-eslint`); Astro sudah di 10 (tidak terikat `eslint-config-next`) |
+| Playwright      | Next, Astro, Playwright-Boilerplate   | Versi **exact** dan sama di ketiganya (satu set browser); naikkan bersamaan                                        |
+| Zod             | Nest + Next (+ Playwright)            | Major sama (v4); skema validasi dibagi lewat kontrak, bukan paket                                                  |
+| Next.js / React | Next                                  | `next`, `react`, `react-dom`, `eslint-config-next` exact dan naik bersama                                          |
+| Prisma          | Nest                                  | `prisma` + `@prisma/*` satu grup dependabot; jalankan `docker build` (image migrate)                               |
 
 Urutan aman: backend dulu (kontrak kompatibel ke belakang) → `contract:pull` di Next → suite regresi di staging.
 
