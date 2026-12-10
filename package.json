@@ -1,6 +1,6 @@
 {
   "name": "nest-boilerplate",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "NestJS 12 modular-monolith template (Hexagonal + CQRS) — backend pair for next-boilerplate",
   "author": "",
   "private": true,
