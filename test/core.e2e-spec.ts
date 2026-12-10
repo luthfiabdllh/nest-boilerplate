@@ -120,7 +120,7 @@ describe('core HTTP behaviour (e2e)', () => {
 
   it('serves unversioned, unwrapped health probes', async () => {
     const live = await app.inject({ method: 'GET', url: '/health/live' });
-    expect(live.json()).toEqual({ status: 'ok' });
+    expect(live.json()).toEqual({ status: 'ok', version: 'dev' });
 
     const ready = await app.inject({ method: 'GET', url: '/health/ready' });
     expect(ready.statusCode).toBe(200);

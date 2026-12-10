@@ -3,13 +3,15 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
+import { AppConfig } from '../config/app-config.js';
 import { RawResponse } from '../http/raw-response.decorator.js';
 import { OutboxHealthIndicator } from './outbox.health.js';
 import { Public } from '../security/decorators.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 /**
- * - `GET /health/live`  — the process is up (no dependencies checked).
+ * - `GET /health/live`  — the process is up (no dependencies checked), with the
+ *   running version (APP_VERSION, set by the release build) for deploy checks.
  * - `GET /health/ready` — database reachable and outbox not stuck; 503 otherwise.
  * Public, not versioned, not enveloped, not rate limited.
  */
@@ -20,6 +22,7 @@ import { DatabaseHealthIndicator } from './database.health.js';
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
 export class HealthController {
   constructor(
+    private readonly config: AppConfig,
     private readonly health: HealthCheckService,
     private readonly database: DatabaseHealthIndicator,
     private readonly outbox: OutboxHealthIndicator,
@@ -27,7 +30,7 @@ export class HealthController {
 
   @Get('live')
   live() {
-    return { status: 'ok' };
+    return { status: 'ok', version: this.config.get('APP_VERSION', { infer: true }) };
   }
 
   @Get('ready')

@@ -11,7 +11,11 @@ import { AppConfig } from '../config/app-config.js';
 function createTransport(config: AppConfig): MailTransport {
   switch (config.get('MAIL_TRANSPORT', { infer: true })) {
     case 'smtp':
-      return new SmtpTransport({ url: config.get('SMTP_URL', { infer: true }), pool: true });
+      return new SmtpTransport({
+        url: config.get('SMTP_URL', { infer: true }),
+        startTls: config.get('SMTP_STARTTLS', { infer: true }),
+        pool: true,
+      });
     case 'memory':
       return new InMemoryMailTransport();
     case 'log':

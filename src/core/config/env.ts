@@ -77,6 +77,10 @@ export const envSchema = z
     // Email
     MAIL_TRANSPORT: z.enum(['smtp', 'log', 'memory']).default('log'),
     SMTP_URL: z.string().optional(),
+    // STARTTLS: `required` by default (except localhost: opportunistic). Set
+    // `opportunistic` only for a mail catcher without TLS on another host
+    // (Mailpit in an E2E stack or staging) — never for a real provider.
+    SMTP_STARTTLS: z.enum(['required', 'opportunistic']).optional(),
     MAIL_FROM: z.string().min(3).default('App <no-reply@example.com>'),
 
     // Invitations

@@ -34,6 +34,14 @@ describe('parseEnv', () => {
     });
   });
 
+  it('accepts only a safe SMTP_STARTTLS mode', () => {
+    expect(parseEnv(base).SMTP_STARTTLS).toBeUndefined();
+    expect(parseEnv({ ...base, SMTP_STARTTLS: 'opportunistic' }).SMTP_STARTTLS).toBe(
+      'opportunistic',
+    );
+    expect(() => parseEnv({ ...base, SMTP_STARTTLS: 'never' })).toThrow(/SMTP_STARTTLS/);
+  });
+
   it('reads TRUST_PROXY as a boolean or a list of addresses', () => {
     expect(parseEnv(base).TRUST_PROXY).toBe(false);
     expect(parseEnv({ ...base, TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false);
