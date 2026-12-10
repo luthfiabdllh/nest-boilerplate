@@ -22,7 +22,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["users", "auth", "audit"]
+  schemas  = ["users", "auth", "audit", "leads"]
 }
 
 // ─── users ──────────────────────────────────────────────────────────────────
@@ -266,4 +266,41 @@ model AuditLog {
   @@index([actorId])
   @@map("audit_logs")
   @@schema("audit")
+}
+
+// ─── leads ──────────────────────────────────────────────────────
+
+enum LeadStatus {
+  new
+  contacted
+  closed
+
+  @@schema("leads")
+}
+
+/// Enquiries from the website's contact form (astro-boilerplate → POST /v1/leads).
+model Lead {
+  id        String     @id @db.Uuid
+  name      String
+  email     String
+  company   String?
+  message   String
+  locale    String
+  source    String?
+  utm       Json       @default("{}")
+  ip        String?
+  userAgent String?    @map("user_agent")
+  status    LeadStatus @default(new)
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdBy String?    @map("created_by") @db.Uuid
+  updatedBy String?    @map("updated_by") @db.Uuid
+  deletedAt DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([email])
+  @@map("leads")
+  @@schema("leads")
 }

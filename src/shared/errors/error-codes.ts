@@ -70,6 +70,10 @@ export const ErrorCode = {
   /** Unlinking would leave the account without any way to sign in. */
   AUTH_OAUTH_LAST_SIGN_IN_METHOD: 'AUTH_OAUTH_LAST_SIGN_IN_METHOD',
 
+  // ── Leads ──────────────────────────────────────────────────────────────────
+  LEAD_NOT_FOUND: 'LEAD_NOT_FOUND',
+  /** A machine-to-machine endpoint called without a valid `X-Api-Key`. */
+  API_KEY_INVALID: 'API_KEY_INVALID',
   // generator:error-codes
 
   // ── audit ──────────────────────────────────────────────────────────────────

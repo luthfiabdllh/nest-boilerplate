@@ -89,6 +89,8 @@ export const envSchema = z
     PURGE_DELETED_AFTER_DAYS: z.coerce.number().int().positive().optional(),
     // Audit log entries older than this many days are deleted.
     AUDIT_RETENTION_DAYS: z.coerce.number().int().positive().optional(),
+    // Website → POST /v1/leads: accepted X-Api-Key values (comma-separated, for rotation)
+    LEADS_API_KEYS: commaList.optional(),
     INVITATION_TTL_HOURS: z.coerce.number().int().positive().default(72),
 
     // Auth — tokens (ADR 0005). JWT_PRIVATE_KEY: base64 of a PKCS#8 PEM

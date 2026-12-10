@@ -1,6 +1,6 @@
 # Orkestrasi tiga repo
 
-Dokumen kanonik untuk menjalankan **nest-boilerplate** (API), **next-boilerplate** (UI + BFF) dan **Playwright-Boilerplate** (regresi E2E) bersama. README dan `AGENTS.md` repo lain merujuk ke sini.
+Dokumen kanonik untuk menjalankan **nest-boilerplate** (API), **next-boilerplate** (UI + BFF), **Playwright-Boilerplate** (regresi E2E) dan **astro-boilerplate** (landing page, opsional) bersama. README dan `AGENTS.md` repo lain merujuk ke sini.
 
 ## Topologi
 
@@ -10,10 +10,12 @@ Browser ──► proxy / load balancer ──► Next (BFF, :3000) ──► Ne
                                           │                     └──► OTLP / Sentry / metrics (:9464, internal)
                                           └── JWKS: Nest /.well-known/jwks.json
 Playwright ──► Next (UI & BFF) + Nest API (menyiapkan data) + Mailpit API (membaca email)
+Pengunjung ──► Astro (landing, :4321) ──► Nest POST /v1/leads (X-Api-Key) — hanya bila LEAD_DESTINATIONS berisi `nest`
 ```
 
 - Browser **hanya** bicara ke Next. Nest hanya boleh dijangkau BFF (jaringan internal / firewall); `TRUST_PROXY` hanya berisi alamat BFF.
 - Next berada di belakang proxy yang mengisi `X-Forwarded-For` (`TRUSTED_PROXY_COUNT`). Tanpa proxy, klien bisa memalsukan IP-nya.
+- Server Astro adalah klien mesin-ke-mesin kedua: lead masuk lewat API key, bukan token pengguna. Bila IP pengunjung perlu tercatat dan kuota `email` dihitung per pengunjung, alamat server Astro ikut dimasukkan ke `TRUST_PROXY`.
 - Metrics (`METRICS_PORT`) dan Mailpit tidak dipublikasikan ke internet; Mailpit staging wajib basic auth.
 
 ## Checklist konfigurasi lintas repo
@@ -33,6 +35,16 @@ Playwright ──► Next (UI & BFF) + Nest API (menyiapkan data) + Mailpit API 
 | Versi                 | `APP_VERSION` (build arg rilis)         | `APP_VERSION` (build arg rilis)                | Diisi pipeline rilis                                                   | `/api/health` & `/health/live` melaporkan `dev`                      |
 | Kontrak               | `contract/openapi.json`                 | `openapi.json`                                 | Identik (`npm run contract:pull` → `contract:check`)                   | Issue `contract-drift`; CI merah                                     |
 | RBAC                  | `src/lib/rbac.ts`                       | `src/shared/rbac/rbac.ts`                      | Identik (dicek `contract:check`)                                       | Menu tampil tapi API 403, atau sebaliknya                            |
+
+### Landing page (astro-boilerplate) → leads
+
+| Hal           | Astro (`.env`)                    | Nest (`.env`)                         | Harus                                                                                               | Gejala bila salah                                                                         |
+| ------------- | --------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Tujuan lead   | `LEAD_DESTINATIONS` berisi `nest` | —                                     | —                                                                                                   | Lead tidak sampai ke Nest (hanya email/webhook/log)                                       |
+| Alamat API    | `NEST_API_URL`                    | `PORT`                                | URL Nest **termasuk `/v1`**, dapat dijangkau server Astro                                           | Form menampilkan gagal; log Astro `delivery to "nest" failed`                             |
+| API key       | `LEADS_API_KEY`                   | `LEADS_API_KEYS` (koma)               | Kunci Astro ada di daftar Nest. Rotasi: tambah kunci baru di Nest → deploy Astro → hapus kunci lama | 401 `API_KEY_INVALID`; Nest tanpa kunci menolak semua lead                                |
+| IP pengunjung | —                                 | `TRUST_PROXY` (+ alamat server Astro) | Astro meneruskan `X-Forwarded-For`                                                                  | Semua pengunjung berbagi satu kuota `THROTTLE_EMAIL_LIMIT`; lead mencatat IP server Astro |
+| Retensi       | —                                 | `PURGE_DELETED_AFTER_DAYS`            | Lead yang dihapus admin ikut di-purge                                                               | Data pribadi lead tersimpan selamanya                                                     |
 
 Perilaku yang memengaruhi skenario E2E: `REGISTRATION_MODE`, `EMAIL_VERIFICATION_REQUIRED`, `MFA_REQUIRED_ROLES` — suite men-skip skenario yang tidak berlaku, dengan alasan tertulis.
 

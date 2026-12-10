@@ -1,5 +1,6 @@
 import type { IntegrationEvent } from '@shared/contracts/integration-event.js';
 import { AuthEvents } from '@shared/contracts/auth/auth.events.js';
+import { LeadEvents } from '@shared/contracts/leads/leads.events.js';
 import { UserEvents } from '@shared/contracts/users/users.events.js';
 
 /** One row of the audit trail. */
@@ -29,6 +30,9 @@ export const AUDITED_TOPICS: Record<string, string> = {
   [UserEvents.statusChanged]: 'user',
   [UserEvents.deleted]: 'user',
   [UserEvents.purged]: 'user',
+  [LeadEvents.created]: 'lead',
+  [LeadEvents.statusChanged]: 'lead',
+  [LeadEvents.deleted]: 'lead',
   [UserEvents.invitationCreated]: 'invitation',
   [UserEvents.invitationRevoked]: 'invitation',
   [UserEvents.invitationAccepted]: 'invitation',

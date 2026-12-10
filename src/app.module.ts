@@ -4,6 +4,7 @@ import { AuditModule } from '@modules/audit/audit.module.js';
 import { AuthModule } from '@modules/auth/auth.module.js';
 import { NotificationsModule } from '@modules/notifications/notifications.module.js';
 import { UsersModule } from '@modules/users/users.module.js';
+import { LeadsModule } from '@modules/leads/leads.module.js';
 // generator:module-imports
 
 @Module({
@@ -14,6 +15,7 @@ import { UsersModule } from '@modules/users/users.module.js';
     AuthModule,
     AuditModule,
     NotificationsModule,
+    LeadsModule,
     // generator:modules
   ],
 })

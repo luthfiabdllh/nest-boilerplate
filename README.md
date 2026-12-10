@@ -52,7 +52,7 @@ Di development, kunci JWT dan kunci enkripsi boleh kosong (dibuatkan otomatis, t
 1. **Use this template** di GitHub → repo baru.
 2. Ganti nama: `name` di `package.json` dan `release-please-config.json`, `APP_NAME` / `OTEL_SERVICE_NAME` di `.env.example`, judul Swagger di `src/core/http/swagger.ts`.
 3. `npm install`, lalu ikuti _Mulai cepat_.
-4. Matikan yang tidak dipakai (login Google: biarkan `GOOGLE_CLIENT_ID` kosong; 2FA wajib: kosongkan `MFA_REQUIRED_ROLES`).
+4. Matikan yang tidak dipakai (login Google: biarkan `GOOGLE_CLIENT_ID` kosong; 2FA wajib: kosongkan `MFA_REQUIRED_ROLES`; tanpa landing page astro-boilerplate: biarkan `LEADS_API_KEYS` kosong atau hapus `src/modules/leads`).
 5. Tambah fitur dengan `npm run g:module` (lihat di bawah).
 
 ## Script
@@ -82,7 +82,7 @@ src/
              outbox, mail, observability, health
   shared/    kernel: base class domain, error code, pagination, rbac,
              contracts/<module> (API publik tiap module: command, query, event)
-  modules/   users · auth · audit · notifications — masing-masing:
+  modules/   users · auth · audit · notifications · leads — masing-masing:
              domain/ application/ infrastructure/ presentation/ <name>.module.ts
   scripts/   seed, openapi-export
 prisma/      schema.prisma (satu schema PostgreSQL per module) + migrations
@@ -106,20 +106,22 @@ Hasilnya module `src/modules/products` lengkap: aggregate, command/query CQRS, r
 
 Semua route berprefiks `/v1` dan butuh `Authorization: Bearer <access token>` kecuali yang publik. Response selalu `{ success, data?, error?: { code, message, details?, requestId }, meta? }`; klien membaca `error.code` (daftar lengkap: `src/shared/errors/error-codes.ts`).
 
-| Method & path                                                                                                      | Akses               |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `POST /v1/auth/login`, `/auth/register`, `/auth/refresh`                                                           | publik              |
-| `POST /v1/auth/forgot-password`, `/reset-password`, `/verify-email`, `/verify-email/resend`, `/invitations/accept` | publik              |
-| `POST /v1/auth/mfa/verify`, `/mfa/enroll/start`, `/mfa/enroll/confirm` (dengan `mfaToken`)                         | publik              |
-| `GET/PATCH /v1/auth/me`, `POST /v1/auth/logout`, `/change-password`                                                | login               |
-| `GET /v1/auth/mfa`, `POST /v1/auth/mfa/setup`, `/enable`, `/disable`, `/recovery-codes`                            | login               |
-| `GET /v1/auth/oauth/providers`, `POST /v1/auth/oauth/:provider`                                                    | publik              |
-| `GET /v1/auth/oauth/accounts`, `DELETE /v1/auth/oauth/accounts/:id`                                                | login               |
-| `GET/POST /v1/users`, `GET/PATCH/DELETE /v1/users/:id`                                                             | `users:*`           |
-| `POST/GET /v1/users/invitations`, `DELETE /v1/users/invitations/:id`                                               | `users:invite`      |
-| `DELETE /v1/users/:id/mfa`                                                                                         | `users:update`      |
-| `GET /v1/audit-logs` (cursor)                                                                                      | `audit:read`        |
-| `GET /.well-known/jwks.json`, `/health/live`, `/health/ready`                                                      | publik, tanpa `/v1` |
+| Method & path                                                                                                      | Akses                          |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `POST /v1/auth/login`, `/auth/register`, `/auth/refresh`                                                           | publik                         |
+| `POST /v1/auth/forgot-password`, `/reset-password`, `/verify-email`, `/verify-email/resend`, `/invitations/accept` | publik                         |
+| `POST /v1/auth/mfa/verify`, `/mfa/enroll/start`, `/mfa/enroll/confirm` (dengan `mfaToken`)                         | publik                         |
+| `GET/PATCH /v1/auth/me`, `POST /v1/auth/logout`, `/change-password`                                                | login                          |
+| `GET /v1/auth/mfa`, `POST /v1/auth/mfa/setup`, `/enable`, `/disable`, `/recovery-codes`                            | login                          |
+| `GET /v1/auth/oauth/providers`, `POST /v1/auth/oauth/:provider`                                                    | publik                         |
+| `GET /v1/auth/oauth/accounts`, `DELETE /v1/auth/oauth/accounts/:id`                                                | login                          |
+| `GET/POST /v1/users`, `GET/PATCH/DELETE /v1/users/:id`                                                             | `users:*`                      |
+| `POST/GET /v1/users/invitations`, `DELETE /v1/users/invitations/:id`                                               | `users:invite`                 |
+| `DELETE /v1/users/:id/mfa`                                                                                         | `users:update`                 |
+| `POST /v1/leads` (dari server astro-boilerplate)                                                                   | `X-Api-Key` (`LEADS_API_KEYS`) |
+| `GET /v1/leads`, `GET/PATCH/DELETE /v1/leads/:id` (triase: `new` → `contacted` → `closed`)                         | `leads:*`                      |
+| `GET /v1/audit-logs` (cursor)                                                                                      | `audit:read`                   |
+| `GET /.well-known/jwks.json`, `/health/live`, `/health/ready`                                                      | publik, tanpa `/v1`            |
 
 Detail tiap endpoint di `/docs`.
 

@@ -18,6 +18,9 @@ export const PERMISSIONS = [
   'settings:manage',
   'reports:view',
   'audit:read',
+  'leads:read',
+  'leads:update',
+  'leads:delete',
   // generator:permissions
 ] as const;
 
@@ -33,6 +36,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'settings:manage',
     'reports:view',
     'audit:read',
+    'leads:read',
+    'leads:update',
+    'leads:delete',
     // generator:admin-permissions
   ],
   moderator: ['users:read', 'users:update', 'reports:view'],
