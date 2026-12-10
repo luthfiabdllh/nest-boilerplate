@@ -84,6 +84,11 @@ export const envSchema = z
     MAIL_FROM: z.string().min(3).default('App <no-reply@example.com>'),
 
     // Invitations
+    // Retention (unset = keep forever). Soft-deleted users and closed invitations
+    // are hard-deleted after this many days, with their auth data (ADR 0010).
+    PURGE_DELETED_AFTER_DAYS: z.coerce.number().int().positive().optional(),
+    // Audit log entries older than this many days are deleted.
+    AUDIT_RETENTION_DAYS: z.coerce.number().int().positive().optional(),
     INVITATION_TTL_HOURS: z.coerce.number().int().positive().default(72),
 
     // Auth — tokens (ADR 0005). JWT_PRIVATE_KEY: base64 of a PKCS#8 PEM

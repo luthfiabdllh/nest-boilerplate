@@ -55,4 +55,11 @@ export class PrismaAuditLogStore implements AuditLogStore {
       (row) => ({ t: row.occurredAt, id: row.id }),
     );
   }
+
+  async deleteOlderThan(cutoff: Date): Promise<number> {
+    const { count } = await this.txHost.tx.auditLog.deleteMany({
+      where: { occurredAt: { lt: cutoff } },
+    });
+    return count;
+  }
 }

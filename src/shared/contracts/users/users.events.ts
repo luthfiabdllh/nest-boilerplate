@@ -12,6 +12,8 @@ export const UserEvents = {
   roleChanged: 'users.user-role-changed',
   statusChanged: 'users.user-status-changed',
   deleted: 'users.user-deleted',
+  /** Hard-deleted after the retention period: owners of related data erase it too. */
+  purged: 'users.user-purged',
   invitationCreated: 'users.invitation-created',
   invitationRevoked: 'users.invitation-revoked',
   invitationAccepted: 'users.invitation-accepted',
@@ -69,5 +71,9 @@ export interface InvitationRevokedPayload {
 export interface InvitationAcceptedPayload {
   invitationId: string;
   email: string;
+  userId: string;
+}
+
+export interface UserPurgedPayload {
   userId: string;
 }

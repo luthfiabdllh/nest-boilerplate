@@ -82,7 +82,17 @@ export interface AuthSettings {
   oauthRedirectUris: readonly string[];
 }
 
+/**
+ * Erases everything `auth` stores about a user (credential, sessions and
+ * refresh tokens, emailed tokens, 2FA, trusted devices, linked accounts)
+ * once the user is purged. Idempotent.
+ */
+export interface UserAuthDataEraser {
+  eraseUser(userId: string): Promise<void>;
+}
+
 export const PASSWORD_HASHER = Symbol('PasswordHasher');
+export const USER_AUTH_DATA_ERASER = Symbol('UserAuthDataEraser');
 export const ACCESS_TOKEN_ISSUER = Symbol('AccessTokenIssuer');
 export const AUTH_SETTINGS = Symbol('AuthSettings');
 export const PUBLIC_KEY_SET = Symbol('PublicKeySet');

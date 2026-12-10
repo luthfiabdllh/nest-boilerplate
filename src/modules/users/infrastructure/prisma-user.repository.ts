@@ -5,7 +5,9 @@ import type { PrismaTransactionalAdapter } from '@core/database/database.module.
 import { withoutDeleted } from '@core/database/soft-delete.js';
 import { OutboxEventPublisher } from '@core/outbox/outbox-event-publisher.js';
 import { Prisma } from '@generated/prisma/client.js';
+import { UserEvents, type UserPurgedPayload } from '@shared/contracts/users/users.events.js';
 import { ConcurrencyError } from '@shared/domain/domain-error.js';
+import { createDomainEvent } from '@shared/domain/domain-event.js';
 import { normalizeEmail, type User } from '../domain/user.entity.js';
 import { UserEmailTakenError } from '../domain/user.errors.js';
 import type { UserRepository } from '../domain/user.repository.js';
@@ -66,5 +68,24 @@ export class PrismaUserRepository implements UserRepository {
     }
 
     await this.events.publish(user.pullEvents());
+  }
+
+  async purgeDeletedBefore(cutoff: Date, limit: number): Promise<string[]> {
+    const rows = await this.txHost.tx.user.findMany({
+      where: { deletedAt: { lt: cutoff } },
+      select: { id: true },
+      orderBy: { deletedAt: 'asc' },
+      take: limit,
+    });
+    const ids = rows.map((row) => row.id);
+    if (ids.length === 0) return [];
+
+    await this.txHost.tx.user.deleteMany({ where: { id: { in: ids } } });
+    await this.events.publish(
+      ids.map((userId) =>
+        createDomainEvent<UserPurgedPayload>(UserEvents.purged, userId, { userId }),
+      ),
+    );
+    return ids;
   }
 }

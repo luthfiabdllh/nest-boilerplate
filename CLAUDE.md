@@ -94,6 +94,7 @@ Start with the generator: `npm run g:module -- product products` scaffolds every
 - Each module owns one PostgreSQL schema: models declare `@@schema("<module>")` and `@@map("<snake_case>")`. No `@relation` across schemas — reference other modules by id. A module's repositories touch only its own models.
 - Repositories inject `TransactionHost<PrismaTransactionalAdapter>` and use `txHost.tx`; command handlers that write are `@Transactional()`.
 - Business tables: UUID v7 ids created in the domain (`newId()`), `version` for optimistic locking, `created_by`/`updated_by` from `RequestContext`, soft delete via `deleted_at` filtered centrally (ADR 0008).
+- Retention (ADR 0010): soft-deleted users are purged after `PURGE_DELETED_AFTER_DAYS` and `users.user-purged` is published. **A module that stores per-user data must consume `users.user-purged` and delete it** (see `auth`'s `UserAuthDataEraser`).
 - Never run `prisma migrate reset` or other destructive commands against a database without the user's explicit consent. Tests apply migrations with `prisma migrate deploy` and clean only the tables they touch.
 
 ## HTTP contract (ADR 0006)

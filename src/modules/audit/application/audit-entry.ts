@@ -28,6 +28,7 @@ export const AUDITED_TOPICS: Record<string, string> = {
   [UserEvents.roleChanged]: 'user',
   [UserEvents.statusChanged]: 'user',
   [UserEvents.deleted]: 'user',
+  [UserEvents.purged]: 'user',
   [UserEvents.invitationCreated]: 'invitation',
   [UserEvents.invitationRevoked]: 'invitation',
   [UserEvents.invitationAccepted]: 'invitation',

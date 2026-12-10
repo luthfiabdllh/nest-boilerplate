@@ -43,6 +43,7 @@ import {
   type AuthSettings,
   OAUTH_PROVIDERS,
   PASSWORD_HASHER,
+  USER_AUTH_DATA_ERASER,
   PUBLIC_KEY_SET,
   TOTP_SERVICE,
 } from './application/ports.js';
@@ -56,6 +57,8 @@ import {
   ONE_TIME_TOKEN_REPOSITORY,
   SESSION_REPOSITORY,
 } from './domain/auth.repositories.js';
+import { EraseUserAuthDataHandler } from './application/commands/erase-user-auth-data.command.js';
+import { PrismaUserAuthDataEraser } from './infrastructure/prisma-user-auth-data.eraser.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
 import { GoogleOAuthProvider } from './infrastructure/google-oauth.provider.js';
 import { OtpauthTotpService } from './infrastructure/otpauth-totp.service.js';
@@ -104,6 +107,7 @@ import { OAuthController } from './presentation/oauth.controller.js';
     OAuthSignInHandler,
     ListLinkedAccountsHandler,
     UnlinkAccountHandler,
+    EraseUserAuthDataHandler,
     SessionIssuer,
     SignInFlow,
     // Event consumers
@@ -115,6 +119,7 @@ import { OAuthController } from './presentation/oauth.controller.js';
     { provide: ACCESS_TOKEN_ISSUER, useExisting: JwtAccessTokens },
     { provide: ACCESS_TOKEN_VERIFIER, useExisting: JwtAccessTokens },
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
+    { provide: USER_AUTH_DATA_ERASER, useClass: PrismaUserAuthDataEraser },
     { provide: CREDENTIAL_REPOSITORY, useClass: PrismaCredentialRepository },
     { provide: SESSION_REPOSITORY, useClass: PrismaSessionRepository },
     { provide: ONE_TIME_TOKEN_REPOSITORY, useClass: PrismaOneTimeTokenRepository },

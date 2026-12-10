@@ -13,6 +13,7 @@ Catatan keputusan arsitektur template ini: **apa** yang diputuskan, **kenapa**, 
 | [0007](0007-runtime-stack.md)        | Runtime: Nest 12 ESM, Fastify, Node 24, Vitest                    | Diterima |
 | [0008](0008-data-patterns.md)        | Pola data: UUID v7, soft delete, audit fields, optimistic locking | Diterima |
 | [0009](0009-two-factor-and-oauth.md) | 2FA (TOTP) dan login Google                                       | Diterima |
+| [0010](0010-retention-purge.md)      | Retensi: purge user terhapus & pemangkasan audit log              | Diterima |
 
 ## Menambah ADR baru
 

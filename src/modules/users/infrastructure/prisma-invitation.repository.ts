@@ -64,4 +64,17 @@ export class PrismaInvitationRepository implements InvitationRepository {
 
     await this.events.publish(invitation.pullEvents());
   }
+
+  async purgeClosedBefore(cutoff: Date): Promise<number> {
+    const { count } = await this.txHost.tx.invitation.deleteMany({
+      where: {
+        OR: [
+          { acceptedAt: { lt: cutoff } },
+          { revokedAt: { lt: cutoff } },
+          { acceptedAt: null, revokedAt: null, expiresAt: { lt: cutoff } },
+        ],
+      },
+    });
+    return count;
+  }
 }

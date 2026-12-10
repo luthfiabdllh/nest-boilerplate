@@ -8,8 +8,10 @@ import {
   type UserCreatedPayload,
   type UserDeletedPayload,
   UserEvents,
+  type UserPurgedPayload,
   type UserStatusChangedPayload,
 } from '@shared/contracts/users/users.events.js';
+import { EraseUserAuthDataCommand } from '../application/commands/erase-user-auth-data.command.js';
 import { StartPasswordSetupCommand } from '../application/commands/passwords.commands.js';
 
 /** Reactions of `auth` to `users` events (exactly once each). */
@@ -51,6 +53,14 @@ export class UsersEventsConsumer {
           event.type === UserEvents.deleted ? 'user_deleted' : 'user_deactivated',
         ),
       ),
+    );
+  }
+
+  /** Retention purge (ADR 0010): the user no longer exists anywhere. */
+  @OnOutboxMessage(UserEvents.purged, { consumer: 'auth-user-purge' })
+  async onUserPurged(event: IntegrationEvent<UserPurgedPayload>, ctx: OutboxHandlerContext) {
+    await this.consumerTx.processOnce(ctx, () =>
+      this.commandBus.execute(new EraseUserAuthDataCommand(event.payload.userId)),
     );
   }
 }

@@ -4,6 +4,8 @@ Template backend **NestJS 12** berarsitektur _modular monolith_ (Hexagonal + CQR
 
 > Status: fase F1–F5 selesai (fondasi, eventing + users, auth, 2FA + Google, operasional). F6 — integrasi penuh dengan next-boilerplate — menyusul.
 
+> Menjalankan bersama next-boilerplate & Playwright-Boilerplate (konfigurasi lintas repo, staging, upgrade, sinkron template): **[docs/orkestrasi.md](docs/orkestrasi.md)**.
+
 ## Isi
 
 | Area        | Yang sudah ada                                                                                                     |

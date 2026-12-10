@@ -1,5 +1,6 @@
 import { ConcurrencyError } from '@shared/domain/domain-error.js';
-import type { DomainEvent } from '@shared/domain/domain-event.js';
+import { UserEvents } from '@shared/contracts/users/users.events.js';
+import { createDomainEvent, type DomainEvent } from '@shared/domain/domain-event.js';
 import type {
   InvitationDto,
   UserListCriteria,
@@ -49,6 +50,19 @@ export class InMemoryUserRepository implements UserRepository {
     await this.save(user);
     this.published.length = 0;
     return (await this.findById(user.id))!;
+  }
+
+  async purgeDeletedBefore(cutoff: Date, limit: number): Promise<string[]> {
+    const ids = [...this.rows.values()]
+      .filter((u) => u.deletedAt !== null && u.deletedAt < cutoff)
+      .sort((a, b) => a.deletedAt!.getTime() - b.deletedAt!.getTime())
+      .slice(0, limit)
+      .map((u) => u.id);
+    for (const userId of ids) {
+      this.rows.delete(userId);
+      this.published.push(createDomainEvent(UserEvents.purged, userId, { userId }));
+    }
+    return ids;
   }
 
   all(): User[] {
@@ -102,6 +116,15 @@ export class InMemoryInvitationRepository implements InvitationRepository {
     invitation.markPersisted(invitation.version + 1);
     this.published.push(...invitation.pullEvents());
     this.rows.set(invitation.id, this.clone(invitation));
+  }
+
+  async purgeClosedBefore(cutoff: Date): Promise<number> {
+    const closed = [...this.rows.values()].filter((i) => {
+      const closedAt = i.acceptedAt ?? i.revokedAt ?? (i.expiresAt < cutoff ? i.expiresAt : null);
+      return closedAt !== null && closedAt < cutoff;
+    });
+    for (const invitation of closed) this.rows.delete(invitation.id);
+    return closed.length;
   }
 
   all(): Invitation[] {

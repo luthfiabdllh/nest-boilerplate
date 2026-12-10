@@ -30,6 +30,8 @@ export interface AuditLogCursor {
 export interface AuditLogStore {
   /** Append-only. Recording an entry whose id exists is a no-op. */
   record(entry: AuditEntry): Promise<void>;
+  /** Deletes entries that occurred before `cutoff` (retention). Returns the count. */
+  deleteOlderThan(cutoff: Date): Promise<number>;
   list(
     filter: AuditLogFilter,
     limit: number,

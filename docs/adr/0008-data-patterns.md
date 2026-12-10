@@ -15,6 +15,6 @@ Untuk **tabel bisnis** (mis. `users.users` dan fitur baru). Tabel teknis (sessio
 
 ## Konsekuensi
 
-- Soft delete ≠ penghapusan data pribadi (UU PDP / GDPR): permintaan "hapus data saya" butuh anonimisasi atau hard delete per project.
+- Soft delete ≠ penghapusan data pribadi (UU PDP / GDPR): hard delete setelah masa retensi diatur di ADR 0010 (`PURGE_DELETED_AFTER_DAYS`).
 - Partial unique index ditulis manual di SQL migration; pastikan `prisma migrate dev` tidak menganggapnya _drift_ (fallback: kolom generated `email_active`).
 - Klien wajib menyimpan `version` dari response dan mengirimnya kembali saat update.
